@@ -213,8 +213,8 @@ caption {
 th,
 td {
   padding: 8px;
-  text-align: left;
   vertical-align: middle;
+  text-align: left;
   border: 1px solid #b6c2de;
 }
 
