@@ -81,35 +81,16 @@
       ['', ''],
       ['③', '③'],
     ]) {
-      printResult(
-        'normalizeSiteswap',
-        input,
-        api.normalizeSiteswap(input),
-        expected
-      );
+      printResult('normalizeSiteswap', input, api.normalizeSiteswap(input), expected);
     }
     for (const input of ['?', '%', '<img>', 'あ', '５５１', null]) {
       printResult('strToArr', input, api.strToArr(input), null);
     }
     printResult('strToArr', '09az', api.strToArr('09az'), [0, 9, 10, 35]);
     printResult('strToArr', 'empty', api.strToArr(''), []);
-    for (const input of [
-      null,
-      '',
-      [],
-      [NaN],
-      [Infinity],
-      [-1],
-      [1.5],
-      [undefined],
-    ]) {
+    for (const input of [null, '', [], [NaN], [Infinity], [-1], [1.5], [undefined]]) {
       printResult('isJugglable', String(input), api.isJugglable(input), false);
-      printResult(
-        'listupDidYouMean',
-        String(input),
-        api.listupDidYouMean(input),
-        []
-      );
+      printResult('listupDidYouMean', String(input), api.listupDidYouMean(input), []);
     }
     printResult('arrToStr', '0,9,10,35', api.arrToStr([0, 9, 10, 35]), '09az');
     printResult('arrToStr', '36', api.arrToStr([36]), '<z+1>');
@@ -128,28 +109,18 @@
       [TYPE.INSERT, [36]],
       [TYPE.REMOVE, [5, 1]],
     ];
-    printResult(
-      'groupCandidates',
-      '重複・複数の操作・表示範囲',
-      api.groupCandidates(entries),
-      [
-        { siteswap: '51', balls: 3, methods: [TYPE.REMOVE] },
-        { siteswap: '531', balls: 3, methods: [TYPE.SWAP, TYPE.MOVE] },
-      ]
-    );
+    printResult('groupCandidates', '重複・複数の操作・表示範囲', api.groupCandidates(entries), [
+      { siteswap: '51', balls: 3, methods: [TYPE.REMOVE] },
+      { siteswap: '531', balls: 3, methods: [TYPE.SWAP, TYPE.MOVE] },
+    ]);
     printResult('groupCandidates', 'empty', api.groupCandidates([]), []);
     let valid = true;
     // 独立した判定方法で、探索された候補の着地点がすべて異なることを確認。
     for (let value = 0; value < 1000; value++) {
       const input = api.strToArr(String(value).padStart(3, '0'));
       for (const [, pattern] of api.listupDidYouMean(input)) {
-        const landings = pattern.map(
-          (height, index) => (height + index) % pattern.length
-        );
-        if (
-          new Set(landings).size !== pattern.length ||
-          pattern.some((height) => height < 0)
-        ) {
+        const landings = pattern.map((height, index) => (height + index) % pattern.length);
+        if (new Set(landings).size !== pattern.length || pattern.some((height) => height < 0)) {
           valid = false;
         }
       }
@@ -171,10 +142,8 @@
       if (failed.length > 0) process.exitCode = 1;
       return;
     }
-    document.getElementById('PassedResult').textContent =
-      passed.length + '件成功';
-    document.getElementById('FailedResult').textContent =
-      failed.length + '件失敗';
+    document.getElementById('PassedResult').textContent = passed.length + '件成功';
+    document.getElementById('FailedResult').textContent = failed.length + '件失敗';
     document.getElementById('Notes').textContent = message;
     renderTable('PassedResultTable', passed);
     renderTable('FailedResultTable', failed);
@@ -192,12 +161,7 @@
     }
     for (const result of rows) {
       const row = table.insertRow();
-      for (const value of [
-        result.functionName,
-        result.parameters,
-        result.actual,
-        result.expected,
-      ]) {
+      for (const value of [result.functionName, result.parameters, result.actual, result.expected]) {
         row.insertCell().textContent = value;
       }
     }

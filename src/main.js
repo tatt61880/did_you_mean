@@ -108,23 +108,13 @@
         return true;
       }
 
-      const candidates = window.groupCandidates(
-        window.listupDidYouMean(pattern)
-      );
+      const candidates = window.groupCandidates(window.listupDidYouMean(pattern));
       if (candidates.length === 0) {
-        status.textContent =
-          '「' +
-          value +
-          '」はジャグリングできません。検索範囲内に候補はありませんでした。';
+        status.textContent = '「' + value + '」はジャグリングできません。検索範囲内に候補はありませんでした。';
         return true;
       }
 
-      status.textContent =
-        '「' +
-        value +
-        '」はジャグリングできません。似た候補が' +
-        candidates.length +
-        '件見つかりました。';
+      status.textContent = '「' + value + '」はジャグリングできません。似た候補が' + candidates.length + '件見つかりました。';
       const fragment = document.createDocumentFragment();
       for (const candidate of candidates) {
         const row = document.createElement('tr');
@@ -193,8 +183,7 @@
       }
       if (copied) copyStatus.textContent = label + 'をコピーしました。';
       else {
-        copyStatus.textContent =
-          'コピーできませんでした。文字列やアドレスバーのURLを選択してコピーしてください。';
+        copyStatus.textContent = 'コピーできませんでした。文字列やアドレスバーのURLを選択してコピーしてください。';
       }
     }
 

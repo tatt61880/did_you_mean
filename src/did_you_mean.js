@@ -27,9 +27,7 @@
 
   function normalizeSiteswap(str) {
     return str
-      .replace(/[０-９Ａ-Ｚａ-ｚ]/g, (char) =>
-        String.fromCharCode(char.charCodeAt(0) - 0xfee0)
-      )
+      .replace(/[０-９Ａ-Ｚａ-ｚ]/g, (char) => String.fromCharCode(char.charCodeAt(0) - 0xfee0))
       .replace(/\s/g, '')
       .toLowerCase();
   }
@@ -129,10 +127,7 @@
                 Array.prototype.push.apply(trialPat, pat.slice(0, j));
                 trialPat[j] = pat[i];
                 Array.prototype.push.apply(trialPat, pat.slice(j, i));
-                Array.prototype.push.apply(
-                  trialPat,
-                  pat.slice(i + 1, pat.length)
-                );
+                Array.prototype.push.apply(trialPat, pat.slice(i + 1, pat.length));
                 if (isJugglable(trialPat)) {
                   ssList.push([TYPE.MOVE, trialPat]);
                 }
@@ -143,10 +138,7 @@
                 Array.prototype.push.apply(trialPat, pat.slice(0, i));
                 Array.prototype.push.apply(trialPat, pat.slice(i + 1, j + 1));
                 trialPat[j] = pat[i];
-                Array.prototype.push.apply(
-                  trialPat,
-                  pat.slice(j + 1, pat.length)
-                );
+                Array.prototype.push.apply(trialPat, pat.slice(j + 1, pat.length));
                 if (isJugglable(trialPat)) {
                   ssList.push([TYPE.MOVE, trialPat]);
                 }
@@ -236,8 +228,6 @@
       const candidate = candidates.get(siteswap);
       if (!candidate.methods.includes(method)) candidate.methods.push(method);
     }
-    return Array.from(candidates.values()).sort(
-      (a, b) => a.balls - b.balls || a.siteswap.localeCompare(b.siteswap)
-    );
+    return Array.from(candidates.values()).sort((a, b) => a.balls - b.balls || a.siteswap.localeCompare(b.siteswap));
   }
 })();

@@ -76,12 +76,12 @@ a {
   text-underline-offset: 0.15em;
 }
 
-a[href^="http://"]::after,
-a[href^="https://"]::after {
+a[href^='http://']::after,
+a[href^='https://']::after {
   display: inline-block;
   margin-left: 0.15em;
   font-size: 0.75em;
-  content: "↗";
+  content: '↗';
 }
 
 strong {
@@ -189,7 +189,7 @@ button.primary:hover {
   color: #a32130;
 }
 
-[aria-invalid="true"] {
+[aria-invalid='true'] {
   border-color: #a32130 !important;
 }
 
