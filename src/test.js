@@ -147,6 +147,25 @@
         ['7135', [TYPE.MOVE]],
       ],
     );
+    const fixed = api.nearbyExamples([1, 0, 0, 2]);
+    printResult('nearbyExamples', '着地の重複2個を直す', fixed[0].methods, ['2字変更']);
+    const rearranged = api.nearbyExamples([1, 0, 4, 3, 2]).find((c) => c.methods.includes('並べ替え'));
+    printResult('nearbyExamples', '高さを保った並べ替え', rearranged?.siteswap.split('').sort().join(''), '01234');
+    let fallbackValid = true;
+    for (let n = 2; n <= 100; n++) {
+      const input = Array.from({ length: n }, (_, i) => (n - i) % 36);
+      for (const balls of [null, 0, 5, 35]) {
+        for (const example of api.nearbyExamples(input, balls)) {
+          if (
+            example.siteswap.length !== n ||
+            !api.isJugglable(api.strToArr(example.siteswap)) ||
+            (balls !== null && balls !== example.balls)
+          )
+            fallbackValid = false;
+        }
+      }
+    }
+    printResult('nearbyExamples', '文字数と指定球数を保つ成立例', fallbackValid, true);
     let valid = true;
     // 独立した判定方法で、探索された候補の着地点がすべて異なることを確認。
     for (let value = 0; value < 1000; value++) {

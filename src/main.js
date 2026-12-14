@@ -159,10 +159,11 @@
       candidates = window.groupCandidates(window.listupDidYouMean(pattern, targetBalls));
       if (targetBalls !== null) status.append(`ボール${targetBalls}個の`);
       if (candidates.length === 0) {
-        status.append('候補は検索範囲内にありませんでした。');
-        return true;
+        candidates = window.nearbyExamples(pattern, targetBalls);
+        status.append('候補は通常の検索範囲にありません。同じ文字数で成立する例を表示します。');
+      } else {
+        status.append(`候補が${candidates.length}件見つかりました。`);
       }
-      status.append(`候補が${candidates.length}件見つかりました。`);
       groups = window.groupRotations(candidates);
       groupOption.hidden = groups.length === candidates.length;
       renderCandidates();

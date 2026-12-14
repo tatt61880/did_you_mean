@@ -18,6 +18,7 @@
     listupDidYouMean,
     groupCandidates,
     groupRotations,
+    nearbyExamples,
   };
 
   if (typeof module !== 'undefined' && module.exports) {
@@ -160,6 +161,88 @@
       }
     }
     return Array.from(unique.values()).sort();
+  }
+
+  // 同じ着地時刻に複数の投げがあれば、1投を残して他を空いた時刻に振り分ける。
+  // 周期36以下ではどの時刻にも0〜35で届き、重複した投げの数だけ変えれば済む。
+  function fillMissingLandings(pat) {
+    const n = pat.length;
+    const used = new Set();
+    const example = pat.slice();
+    const conflicts = [];
+    for (let i = 0; i < n; i++) {
+      const landing = (i + pat[i]) % n;
+      if (used.has(landing)) conflicts.push(i);
+      used.add(landing);
+    }
+    for (const i of conflicts) {
+      let best = null;
+      for (let h = 0; h <= 35; h++) {
+        if (used.has((i + h) % n)) continue;
+        if (best === null || Math.abs(h - pat[i]) < Math.abs(best - pat[i])) best = h;
+      }
+      if (best === null) return null;
+      example[i] = best;
+      used.add((i + best) % n);
+    }
+    return example;
+  }
+
+  // 指定球数の同じ高さを並べた列から、総和を変えずに2投の着地を入れ替える。
+  // 元と一致した投げは固定し、残った位置でさらに一致する組を探す。
+  function matchBallCount(pat, balls) {
+    const n = pat.length;
+    const trial = new Array(n).fill(balls);
+    for (let i = 0; i < n; i++) {
+      if (trial[i] === pat[i]) continue;
+      for (let j = 0; j < n; j++) {
+        if (i === j || trial[j] === pat[j] || (j + trial[j]) % n !== (i + pat[i]) % n) continue;
+        const other = trial[i] + trial[j] - pat[i];
+        if (other < 0 || other > 35) continue;
+        trial[i] = pat[i];
+        trial[j] = other;
+        break;
+      }
+    }
+    return trial;
+  }
+
+  // 8文字までなら、高さをすべて残した並べ替えも試せる。循環移動で先頭は固定できる。
+  function rearrange(pat) {
+    if (pat.length > 8) return null;
+    const trial = [pat[0]];
+    const used = new Set([pat[0] % pat.length]);
+    function visit(rest) {
+      if (!rest.length) return true;
+      for (const h of new Set(rest)) {
+        const landing = (trial.length + h) % pat.length;
+        if (used.has(landing)) continue;
+        used.add(landing);
+        trial.push(h);
+        const next = rest.slice();
+        next.splice(next.indexOf(h), 1);
+        if (visit(next)) return true;
+        trial.pop();
+        used.delete(landing);
+      }
+      return false;
+    }
+    return visit(pat.slice(1)) ? trial : null;
+  }
+
+  function nearbyExamples(pat, targetBalls = null) {
+    if (!isPattern(pat) || !pat.length || pat.length > 100 || pat.some((h) => h > 35)) return [];
+    if (targetBalls !== null && (!Number.isInteger(targetBalls) || targetBalls < 0 || targetBalls > 35)) return [];
+    const average = pat.reduce((sum, h) => sum + h, 0) / pat.length;
+    const candidate = targetBalls === null ? fillMissingLandings(pat) : null;
+    const example = candidate ?? matchBallCount(pat, targetBalls ?? Math.round(average));
+    const changed = example.filter((h, i) => h !== pat[i]).length;
+    const entries = changed ? [[changed + '字変更', example]] : [];
+    if (Number.isInteger(average) && (targetBalls === null || targetBalls === average)) {
+      const other = rearrange(pat);
+      if (other && other.some((h, i) => h !== pat[i])) entries.push(['並べ替え', other]);
+    }
+    return groupCandidates(entries);
   }
 
   // 循環移動のうち辞書順で最小の綴りをキーとし、コピー用の元の綴りと変更方法は残す。
