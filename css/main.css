@@ -124,6 +124,21 @@ label {
   margin-top: 12px;
 }
 
+.form-actions label {
+  margin: 0;
+}
+
+#balls {
+  width: 5em;
+  min-height: 44px;
+  padding: 6px;
+  font: inherit;
+  font-weight: normal;
+  color: inherit;
+  border: 1px solid #7a89ac;
+  border-radius: 6px;
+}
+
 .example-actions {
   display: flex;
   flex-wrap: wrap;

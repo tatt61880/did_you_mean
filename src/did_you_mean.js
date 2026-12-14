@@ -119,7 +119,8 @@
     }
   }
 
-  function listupDidYouMean(pat) {
+  function listupDidYouMean(pat, targetBalls = null) {
+    if (targetBalls !== null && (!Number.isInteger(targetBalls) || targetBalls < 0 || targetBalls > 35)) return [];
     if (!isPattern(pat) || pat.length === 0) return [];
     const unique = new Map();
     function add(method, trial) {
@@ -129,26 +130,28 @@
     const n = pat.length;
     const sum = pat.reduce((a, b) => a + b, 0);
     for (let i = 0; i < n; i++) {
+      if (targetBalls !== null && sum - pat[i] !== targetBalls * (n - 1)) continue;
       const trial = pat.slice();
       trial.splice(i, 1);
       if (isJugglable(trial)) add(TYPE.REMOVE, trial);
     }
 
-    if (sum % n === 0) addReorders(pat, add);
+    if (sum % n === 0 && (targetBalls === null || targetBalls === sum / n)) addReorders(pat, add);
 
     // 変更・挿入後の球数から、必要な高さを逆算する。
-    const targets = new Set([Math.floor(sum / n), Math.ceil(sum / n)]);
+    const targets = targetBalls === null ? new Set([Math.floor(sum / n), Math.ceil(sum / n)]) : [targetBalls];
     for (const balls of targets) {
       const delta = balls * n - sum;
       if (delta !== 0) {
         for (let i = 0; i < n; i++) {
           const trial = pat.slice();
+          if (targetBalls !== null && trial[i] + delta > 35) continue;
           trial[i] += delta;
           if (isJugglable(trial)) add(TYPE.CHANGE, trial);
         }
       }
       const height = balls * (n + 1) - sum;
-      if (height < 0) continue;
+      if (height < 0 || (targetBalls !== null && height > 35)) continue;
       for (let i = 0; i <= n; i++) {
         const trial = pat.slice();
         trial.splice(i, 0, height);

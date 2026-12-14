@@ -127,6 +127,15 @@
       api.listupDidYouMean([1, 2, 3]).some(([method, p]) => method === TYPE.MOVE && api.arrToStr(p) === '231'),
       true,
     );
+    const sevenBalls = api.groupCandidates(api.listupDidYouMean([5, 5, 1], 7));
+    printResult(
+      'listupDidYouMean',
+      '指定した球数でもとの平均から離れた候補も探す',
+      sevenBalls.length > 0 && sevenBalls.every((c) => c.balls === 7),
+      true,
+    );
+    printResult('listupDidYouMean', '0個も指定できる', api.listupDidYouMean([1, 0], 0).length > 0, true);
+    printResult('listupDidYouMean', '範囲外の球数', api.listupDidYouMean([1, 0], 36), []);
     let valid = true;
     // 独立した判定方法で、探索された候補の着地点がすべて異なることを確認。
     for (let value = 0; value < 1000; value++) {

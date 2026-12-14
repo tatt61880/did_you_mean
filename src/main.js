@@ -7,6 +7,8 @@
   document.addEventListener('DOMContentLoaded', function () {
     const form = document.getElementById('search-form');
     const input = document.getElementById('siteswap');
+    const ballsInput = document.getElementById('balls');
+    let targetBalls = null;
     const status = document.getElementById('result-status');
     const results = document.getElementById('results');
     const body = document.getElementById('result-body');
@@ -89,6 +91,8 @@
         shareable && location.protocol === 'file:' ? new URL('https://tatt61880.github.io/did_you_mean/') : new URL(location.href);
       if (value === '') url.searchParams.delete('ss');
       else url.searchParams.set('ss', value);
+      if (targetBalls === null) url.searchParams.delete('balls');
+      else url.searchParams.set('balls', targetBalls);
       return url;
     }
 
@@ -99,7 +103,10 @@
 
     function readURL() {
       clearUndo();
-      const value = new URL(location.href).searchParams.get('ss');
+      const params = new URL(location.href).searchParams;
+      const value = params.get('ss');
+      const balls = params.get('balls');
+      ballsInput.value = /^(?:[0-9]|[12][0-9]|3[0-5])$/.test(balls) ? balls : '';
       input.value = value || '';
       if (value === null) resetResults();
       else search();
@@ -118,6 +125,7 @@
         return showError('入力できる文字は0〜9とa〜zです。');
       }
 
+      targetBalls = ballsInput.value === '' ? null : ballsInput.valueAsNumber;
       searchedValue = value;
       copyURL.disabled = false;
       const shareURL = new URL('https://twitter.com/intent/tweet');
@@ -126,24 +134,27 @@
       share.href = shareURL.href;
       share.hidden = false;
 
-      if (window.isJugglable(pattern)) {
-        status.append('「' + value + '」はジャグリング可能です。 ');
-        status.append(createViewerLink(value));
-        return true;
+      const valid = window.isJugglable(pattern);
+      const count = pattern.reduce((a, b) => a + b, 0) / pattern.length;
+      if (valid) {
+        status.append(`「${value}」は${count}個のボールでジャグリング可能です。 `, createViewerLink(value));
+        if (targetBalls === null || count === targetBalls) return true;
+        status.append(' ');
+      } else {
+        status.textContent = '「' + value + '」はジャグリングできません。';
       }
-
       if (value.length > maxLength) {
-        status.textContent = '「' + value + '」はジャグリングできません。候補を探せるのは100文字までです。';
+        status.append('候補を探せるのは100文字までです。');
         return true;
       }
 
-      const candidates = window.groupCandidates(window.listupDidYouMean(pattern));
+      const candidates = window.groupCandidates(window.listupDidYouMean(pattern, targetBalls));
+      if (targetBalls !== null) status.append(`ボール${targetBalls}個の`);
       if (candidates.length === 0) {
-        status.textContent = '「' + value + '」はジャグリングできません。検索範囲内に候補はありませんでした。';
+        status.append('候補は検索範囲内にありませんでした。');
         return true;
       }
-
-      status.textContent = '「' + value + '」はジャグリングできません。似た候補が' + candidates.length + '件見つかりました。';
+      status.append(`候補が${candidates.length}件見つかりました。`);
       const fragment = document.createDocumentFragment();
       for (const candidate of candidates) {
         const row = document.createElement('tr');
