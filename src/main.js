@@ -85,8 +85,8 @@
       const value = window.normalizeSiteswap(input.value);
       input.value = value;
       if (value === '') return showError('サイトスワップを入力してください。');
-      if (value.length > maxLength) {
-        return showError('検索できるのは100文字までです。');
+      if (value.length > maxLength + 1) {
+        return showError('候補検索は100文字、成立判定は101文字までです。');
       }
       const pattern = window.strToArr(value);
       if (pattern === null) {
@@ -104,6 +104,11 @@
       if (window.isJugglable(pattern)) {
         status.append('「' + value + '」はジャグリング可能です。 ');
         status.append(createViewerLink(value));
+        return true;
+      }
+
+      if (value.length > maxLength) {
+        status.textContent = '「' + value + '」はジャグリングできません。候補を探せるのは100文字までです。';
         return true;
       }
 
