@@ -13,6 +13,8 @@
     const copyStatus = document.getElementById('copy-status');
     const copyURL = document.getElementById('copy-url');
     const share = document.getElementById('share');
+    const manualURL = document.getElementById('manual-url');
+    let lastNotice = copyStatus;
     let copyRequest = 0;
     let composing = false;
     let searchedValue = '';
@@ -56,6 +58,8 @@
       results.hidden = true;
       status.textContent = '';
       status.classList.remove('error');
+      manualURL.hidden = true;
+      lastNotice.textContent = '';
       copyStatus.textContent = '';
       copyURL.disabled = true;
       share.hidden = true;
@@ -143,10 +147,11 @@
         copy.className = 'copy-button';
         copy.textContent = 'コピー';
         copy.setAttribute('aria-label', candidate.siteswap + 'をコピー');
-        copy.addEventListener('click', () => {
-          copyText(candidate.siteswap, candidate.siteswap);
-        });
-        actions.append(copy, createViewerLink(candidate.siteswap));
+        const notice = document.createElement('span');
+        notice.className = 'copy-notice';
+        notice.setAttribute('role', 'status');
+        copy.addEventListener('click', () => copyText(candidate.siteswap, '候補', notice, code));
+        actions.append(copy, createViewerLink(candidate.siteswap), notice);
         row.insertCell().append(actions);
         fragment.append(row);
       }
@@ -162,7 +167,10 @@
       return false;
     }
 
-    async function copyText(text, label) {
+    async function copyText(text, label, notice = copyStatus, code = null) {
+      manualURL.hidden = true;
+      lastNotice.textContent = '';
+      lastNotice = notice;
       const request = ++copyRequest;
       let copied = false;
       if (navigator.clipboard && window.isSecureContext) {
@@ -191,10 +199,22 @@
         if (previousFocus) previousFocus.focus({ preventScroll: true });
       }
       if (request !== copyRequest) return;
-      if (copied) copyStatus.textContent = label + 'をコピーしました。';
-      else {
-        copyStatus.textContent = 'コピーできませんでした。文字列やアドレスバーのURLを選択してコピーしてください。';
+      if (copied) {
+        notice.textContent = label + 'をコピーしました。';
+        setTimeout(() => {
+          if (request === copyRequest) notice.textContent = '';
+        }, 2500);
+        return;
       }
+      if (code) {
+        window.getSelection()?.selectAllChildren(code);
+      } else {
+        manualURL.value = text;
+        manualURL.hidden = false;
+        manualURL.focus();
+        manualURL.select();
+      }
+      notice.textContent = '選択した文字列を手動でコピーしてください。';
     }
 
     function createViewerLink(value) {
