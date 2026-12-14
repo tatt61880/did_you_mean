@@ -45,7 +45,7 @@
       });
     }
     copyURL.addEventListener('click', () => {
-      copyText(searchURL(searchedValue).href, '検索URL');
+      copyText(searchURL(searchedValue, true).href, '検索URL');
     });
     window.addEventListener('popstate', readURL);
     readURL();
@@ -63,8 +63,9 @@
       searchedValue = '';
     }
 
-    function searchURL(value) {
-      const url = new URL(location.href);
+    function searchURL(value, shareable = false) {
+      const url =
+        shareable && location.protocol === 'file:' ? new URL('https://tatt61880.github.io/did_you_mean/') : new URL(location.href);
       if (value === '') url.searchParams.delete('ss');
       else url.searchParams.set('ss', value);
       return url;
@@ -99,7 +100,7 @@
       copyURL.disabled = false;
       const shareURL = new URL('https://twitter.com/intent/tweet');
       shareURL.searchParams.set('text', 'もしかしてサイトスワップ: ' + value);
-      shareURL.searchParams.set('url', searchURL(value).href);
+      shareURL.searchParams.set('url', searchURL(value, true).href);
       share.href = shareURL.href;
       share.hidden = false;
 
