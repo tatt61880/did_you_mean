@@ -16,6 +16,8 @@
     const manualURL = document.getElementById('manual-url');
     let lastNotice = copyStatus;
     let copyRequest = 0;
+    const undo = document.getElementById('undo');
+    let previousInput = null;
     let composing = false;
     let searchedValue = '';
 
@@ -27,24 +29,39 @@
     });
     input.addEventListener('input', () => {
       input.removeAttribute('aria-invalid');
+      clearUndo();
     });
     form.addEventListener('submit', (event) => {
       event.preventDefault();
       if (composing) return;
-      if (search()) updateURL(searchedValue);
+      if (search()) {
+        clearUndo();
+        updateURL(searchedValue);
+      }
     });
-    document.getElementById('clear').addEventListener('click', () => {
-      input.value = '';
+    function clearUndo() {
+      previousInput = null;
+      undo.hidden = true;
+    }
+    function replaceInput(text) {
+      if (input.value !== text) {
+        previousInput = input.value;
+        undo.hidden = false;
+        input.value = text;
+        resetResults();
+      }
+      input.focus();
+    }
+    undo.addEventListener('click', () => {
+      if (previousInput === null) return;
+      input.value = previousInput;
+      clearUndo();
       resetResults();
-      updateURL('');
       input.focus();
     });
+    document.getElementById('clear').addEventListener('click', () => replaceInput(''));
     for (const button of form.querySelectorAll('[data-example]')) {
-      button.addEventListener('click', () => {
-        input.value = button.dataset.example;
-        resetResults();
-        input.focus();
-      });
+      button.addEventListener('click', () => replaceInput(button.dataset.example));
     }
     copyURL.addEventListener('click', () => {
       copyText(searchURL(searchedValue, true).href, '検索URL');
@@ -81,6 +98,7 @@
     }
 
     function readURL() {
+      clearUndo();
       const value = new URL(location.href).searchParams.get('ss');
       input.value = value || '';
       if (value === null) resetResults();
