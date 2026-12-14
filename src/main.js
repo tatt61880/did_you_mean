@@ -13,6 +13,7 @@
     const copyStatus = document.getElementById('copy-status');
     const copyURL = document.getElementById('copy-url');
     const share = document.getElementById('share');
+    let copyRequest = 0;
     let composing = false;
     let searchedValue = '';
 
@@ -50,6 +51,7 @@
     readURL();
 
     function resetResults() {
+      copyRequest++;
       body.replaceChildren();
       results.hidden = true;
       status.textContent = '';
@@ -160,6 +162,7 @@
     }
 
     async function copyText(text, label) {
+      const request = ++copyRequest;
       let copied = false;
       if (navigator.clipboard && window.isSecureContext) {
         try {
@@ -169,6 +172,7 @@
           // 権限などでコピーできない場合は従来のコピー方法も試す。
         }
       }
+      if (request !== copyRequest) return;
       if (!copied) {
         const previousFocus = document.activeElement;
         const textarea = document.createElement('textarea');
@@ -185,6 +189,7 @@
         textarea.remove();
         if (previousFocus) previousFocus.focus({ preventScroll: true });
       }
+      if (request !== copyRequest) return;
       if (copied) copyStatus.textContent = label + 'をコピーしました。';
       else {
         copyStatus.textContent = 'コピーできませんでした。文字列やアドレスバーのURLを選択してコピーしてください。';
