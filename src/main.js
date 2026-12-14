@@ -40,7 +40,6 @@
       button.addEventListener('click', () => {
         input.value = button.dataset.example;
         resetResults();
-        updateURL('');
         input.focus();
       });
     }
