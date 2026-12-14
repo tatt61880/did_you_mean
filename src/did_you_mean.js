@@ -76,136 +76,84 @@
     return true;
   }
 
+  // 交換・移動で変わる2か所だけを更新し、着地の埋まった時刻数で判定する。
+  function addReorders(pat, add) {
+    const n = pat.length;
+    const counts = new Array(n).fill(0);
+    let occupied = 0;
+    const trial = pat.slice();
+    function change(i, delta) {
+      const landing = (i + trial[i]) % n;
+      if (counts[landing] === 0) occupied++;
+      counts[landing] += delta;
+      if (counts[landing] === 0) occupied--;
+    }
+    function swap(i, j) {
+      change(i, -1);
+      change(j, -1);
+      [trial[i], trial[j]] = [trial[j], trial[i]];
+      change(i, 1);
+      change(j, 1);
+    }
+    for (let i = 0; i < n; i++) change(i, 1);
+    for (let i = 0; i < n; i++) {
+      for (let j = i + 1; j < n; j++) {
+        swap(i, j);
+        if (occupied === n) add(TYPE.SWAP, trial.slice());
+        swap(i, j);
+      }
+
+      // 1文字ずつ移動先をずらし、各方向の終端で元の列に戻す。隣の文字との交換は上で扱う。
+      for (const step of [-1, 1]) {
+        let j = i;
+        while (j + step >= 0 && j + step < n) {
+          swap(j, j + step);
+          j += step;
+          if (Math.abs(j - i) > 1 && occupied === n) add(TYPE.MOVE, trial.slice());
+        }
+        while (j !== i) {
+          swap(j, j - step);
+          j -= step;
+        }
+      }
+    }
+  }
+
   function listupDidYouMean(pat) {
     if (!isPattern(pat) || pat.length === 0) return [];
-
-    const ssList = new Array();
-
-    // TODO: Dealing Mulitplex and/or Sync patterns
-    let sum = 0;
-    for (let i = 0, len = pat.length; i < len; i++) {
-      sum += pat[i];
-    }
-    const average = Math.floor(sum / pat.length);
-
-    (function () {
-      // Remove one element
-      // e.g. 551 => 55, 51
-      for (let i = 0; i < pat.length; i++) {
-        const trialPat = pat.slice();
-        trialPat.splice(i, 1);
-        if (isJugglable(trialPat)) {
-          ssList.push([TYPE.REMOVE, trialPat]);
-        }
-      }
-    })();
-
-    if (sum % pat.length === 0) {
-      (function () {
-        // Swap two elements
-        // e.g. 7351 => 1357, 7531
-        for (let i = 0; i < pat.length; i++) {
-          for (let j = i + 1; j < pat.length; j++) {
-            const trialPat = pat.slice();
-            trialPat[i] = pat[j];
-            trialPat[j] = pat[i];
-            if (isJugglable(trialPat)) {
-              ssList.push([TYPE.SWAP, trialPat]);
-            }
-          }
-        }
-      })();
-      (function () {
-        // Move one element
-        // e.g. 5371 => 7531
-        for (let i = 0; i < pat.length; i++) {
-          // move element index-i to index-j
-          for (let j = 0; j < pat.length - 1; j++) {
-            if (j < i - 1) {
-              (function () {
-                const trialPat = new Array();
-                Array.prototype.push.apply(trialPat, pat.slice(0, j));
-                trialPat[j] = pat[i];
-                Array.prototype.push.apply(trialPat, pat.slice(j, i));
-                Array.prototype.push.apply(trialPat, pat.slice(i + 1, pat.length));
-                if (isJugglable(trialPat)) {
-                  ssList.push([TYPE.MOVE, trialPat]);
-                }
-              })();
-            } else if (j > i + 1) {
-              (function () {
-                const trialPat = new Array();
-                Array.prototype.push.apply(trialPat, pat.slice(0, i));
-                Array.prototype.push.apply(trialPat, pat.slice(i + 1, j + 1));
-                trialPat[j] = pat[i];
-                Array.prototype.push.apply(trialPat, pat.slice(j + 1, pat.length));
-                if (isJugglable(trialPat)) {
-                  ssList.push([TYPE.MOVE, trialPat]);
-                }
-              })();
-            }
-          }
-        }
-      })();
-    } else {
-      (function () {
-        // Change one element
-        const diff1 = sum % pat.length; // (large -> small) e.g. 551 => 531
-        const diff2 = pat.length - (sum % pat.length); // (small -> large) e.g. 551 => 561, 552
-        for (let i = 0; i < pat.length; i++) {
-          {
-            const trialPat = pat.slice();
-            trialPat[i] = pat[i] - diff1;
-            if (isJugglable(trialPat)) {
-              ssList.push([TYPE.CHANGE, trialPat]);
-            }
-          }
-          {
-            const trialPat = pat.slice();
-            trialPat[i] = pat[i] + diff2;
-            if (isJugglable(trialPat)) {
-              ssList.push([TYPE.CHANGE, trialPat]);
-            }
-          }
-        }
-      })();
-      (function () {
-        // Insert one element (>average)
-        // e.g. 551 => 5551
-        const validSum = (average + 1) * (pat.length + 1);
-        const insertValue = validSum - sum;
-        for (let i = 1; i <= pat.length; i++) {
-          const trialPat = new Array();
-          Array.prototype.push.apply(trialPat, pat.slice(0, i));
-          trialPat[i] = insertValue;
-          Array.prototype.push.apply(trialPat, pat.slice(i, pat.length));
-          if (isJugglable(trialPat)) {
-            ssList.push([TYPE.INSERT, trialPat]);
-          }
-        }
-      })();
-    }
-
-    (function () {
-      // Insert one element (element <= average)
-      // e.g. 551 => 5151, 5511 (1 < average)
-      // e.g. 135 => 1353 (3 === average)
-      const validSum = average * (pat.length + 1);
-      const insertValue = validSum - sum;
-      for (let i = 1; i <= pat.length; i++) {
-        const trialPat = new Array();
-        Array.prototype.push.apply(trialPat, pat.slice(0, i));
-        trialPat[i] = insertValue;
-        Array.prototype.push.apply(trialPat, pat.slice(i, pat.length));
-        if (isJugglable(trialPat)) {
-          ssList.push([TYPE.INSERT, trialPat]);
-        }
-      }
-    })();
-
     const unique = new Map();
-    for (const candidate of ssList) {
-      unique.set(JSON.stringify(candidate), candidate);
+    function add(method, trial) {
+      unique.set(method + ':' + trial.join(','), [method, trial]);
+    }
+
+    const n = pat.length;
+    const sum = pat.reduce((a, b) => a + b, 0);
+    for (let i = 0; i < n; i++) {
+      const trial = pat.slice();
+      trial.splice(i, 1);
+      if (isJugglable(trial)) add(TYPE.REMOVE, trial);
+    }
+
+    if (sum % n === 0) addReorders(pat, add);
+
+    // 変更・挿入後の球数から、必要な高さを逆算する。
+    const targets = new Set([Math.floor(sum / n), Math.ceil(sum / n)]);
+    for (const balls of targets) {
+      const delta = balls * n - sum;
+      if (delta !== 0) {
+        for (let i = 0; i < n; i++) {
+          const trial = pat.slice();
+          trial[i] += delta;
+          if (isJugglable(trial)) add(TYPE.CHANGE, trial);
+        }
+      }
+      const height = balls * (n + 1) - sum;
+      if (height < 0) continue;
+      for (let i = 0; i <= n; i++) {
+        const trial = pat.slice();
+        trial.splice(i, 0, height);
+        if (isJugglable(trial)) add(TYPE.INSERT, trial);
+      }
     }
     return Array.from(unique.values()).sort();
   }

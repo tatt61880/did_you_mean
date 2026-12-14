@@ -65,6 +65,7 @@
       ['1字変更', [5, 3, 1]],
       ['1字変更', [5, 5, 2]],
       ['1字変更', [5, 6, 1]],
+      ['1字挿入', [1, 5, 5, 1]],
       ['1字挿入', [5, 1, 5, 1]],
       ['1字挿入', [5, 5, 1, 1]],
       ['1字挿入', [5, 5, 1, 5]],
@@ -114,6 +115,18 @@
       { siteswap: '531', balls: 3, methods: [TYPE.SWAP, TYPE.MOVE] },
     ]);
     printResult('groupCandidates', 'empty', api.groupCandidates([]), []);
+    printResult(
+      'listupDidYouMean',
+      '先頭への挿入',
+      api.listupDidYouMean([1, 3, 5]).some(([method, p]) => method === TYPE.INSERT && api.arrToStr(p) === '3135'),
+      true,
+    );
+    printResult(
+      'listupDidYouMean',
+      '末尾への移動',
+      api.listupDidYouMean([1, 2, 3]).some(([method, p]) => method === TYPE.MOVE && api.arrToStr(p) === '231'),
+      true,
+    );
     let valid = true;
     // 独立した判定方法で、探索された候補の着地点がすべて異なることを確認。
     for (let value = 0; value < 1000; value++) {
