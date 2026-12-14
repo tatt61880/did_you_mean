@@ -263,7 +263,26 @@ code {
   max-width: 20em;
 }
 
-#result-table td:nth-child(2) {
+#group-option {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
+  font-size: 0.9rem;
+  font-weight: normal;
+  cursor: pointer;
+}
+
+#group-rotations {
+  width: 18px;
+  height: 18px;
+}
+
+#result-table .group-start td {
+  border-top: 2px solid #7691be;
+}
+
+#result-table .balls {
   text-align: center;
 }
 

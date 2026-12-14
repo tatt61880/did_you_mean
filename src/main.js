@@ -9,6 +9,10 @@
     const input = document.getElementById('siteswap');
     const ballsInput = document.getElementById('balls');
     let targetBalls = null;
+    let candidates = [];
+    let groups = [];
+    const groupOption = document.getElementById('group-option');
+    const groupRotations = document.getElementById('group-rotations');
     const status = document.getElementById('result-status');
     const results = document.getElementById('results');
     const body = document.getElementById('result-body');
@@ -68,6 +72,7 @@
     copyURL.addEventListener('click', () => {
       copyText(searchURL(searchedValue, true).href, '検索URL');
     });
+    groupRotations.addEventListener('change', renderCandidates);
     window.addEventListener('popstate', readURL);
     readURL();
 
@@ -75,6 +80,9 @@
       copyRequest++;
       body.replaceChildren();
       results.hidden = true;
+      groupOption.hidden = true;
+      candidates = [];
+      groups = [];
       status.textContent = '';
       status.classList.remove('error');
       manualURL.hidden = true;
@@ -148,45 +156,63 @@
         return true;
       }
 
-      const candidates = window.groupCandidates(window.listupDidYouMean(pattern, targetBalls));
+      candidates = window.groupCandidates(window.listupDidYouMean(pattern, targetBalls));
       if (targetBalls !== null) status.append(`ボール${targetBalls}個の`);
       if (candidates.length === 0) {
         status.append('候補は検索範囲内にありませんでした。');
         return true;
       }
       status.append(`候補が${candidates.length}件見つかりました。`);
-      const fragment = document.createDocumentFragment();
-      for (const candidate of candidates) {
-        const row = document.createElement('tr');
-        const code = document.createElement('code');
-        code.textContent = candidate.siteswap;
-        row.insertCell().append(code);
-        row.insertCell().textContent = candidate.balls;
-        const methods = row.insertCell();
-        for (const method of candidate.methods) {
-          const badge = document.createElement('span');
-          badge.className = 'method';
-          badge.textContent = method;
-          methods.append(badge);
-        }
-        const actions = document.createElement('div');
-        actions.className = 'row-actions';
-        const copy = document.createElement('button');
-        copy.type = 'button';
-        copy.className = 'copy-button';
-        copy.textContent = 'コピー';
-        copy.setAttribute('aria-label', candidate.siteswap + 'をコピー');
-        const notice = document.createElement('span');
-        notice.className = 'copy-notice';
-        notice.setAttribute('role', 'status');
-        copy.addEventListener('click', () => copyText(candidate.siteswap, '候補', notice, code));
-        actions.append(copy, createViewerLink(candidate.siteswap), notice);
-        row.insertCell().append(actions);
-        fragment.append(row);
-      }
-      body.append(fragment);
-      results.hidden = false;
+      groups = window.groupRotations(candidates);
+      groupOption.hidden = groups.length === candidates.length;
+      renderCandidates();
       return true;
+    }
+
+    function renderCandidates() {
+      copyRequest++;
+      lastNotice.textContent = '';
+      manualURL.hidden = true;
+      const grouped = groupRotations.checked && !groupOption.hidden;
+      const fragment = document.createDocumentFragment();
+      for (const group of grouped ? groups : candidates.map((candidate) => [candidate])) {
+        for (const [index, candidate] of group.entries()) {
+          const row = document.createElement('tr');
+          const code = document.createElement('code');
+          code.textContent = candidate.siteswap;
+          row.insertCell().append(code);
+          if (index === 0) {
+            if (grouped) row.className = 'group-start';
+            const balls = row.insertCell();
+            balls.className = 'balls';
+            balls.textContent = candidate.balls;
+            balls.rowSpan = group.length;
+          }
+          const methods = row.insertCell();
+          for (const method of candidate.methods) {
+            const badge = document.createElement('span');
+            badge.className = 'method';
+            badge.textContent = method;
+            methods.append(badge);
+          }
+          const actions = document.createElement('div');
+          actions.className = 'row-actions';
+          const copy = document.createElement('button');
+          copy.type = 'button';
+          copy.className = 'copy-button';
+          copy.textContent = 'コピー';
+          copy.setAttribute('aria-label', candidate.siteswap + 'をコピー');
+          const notice = document.createElement('span');
+          notice.className = 'copy-notice';
+          notice.setAttribute('role', 'status');
+          copy.addEventListener('click', () => copyText(candidate.siteswap, '候補', notice, code));
+          actions.append(copy, createViewerLink(candidate.siteswap), notice);
+          row.insertCell().append(actions);
+          fragment.append(row);
+        }
+      }
+      body.replaceChildren(fragment);
+      results.hidden = !candidates.length;
     }
 
     function showError(message) {

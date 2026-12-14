@@ -17,6 +17,7 @@
     isJugglable,
     listupDidYouMean,
     groupCandidates,
+    groupRotations,
   };
 
   if (typeof module !== 'undefined' && module.exports) {
@@ -159,6 +160,22 @@
       }
     }
     return Array.from(unique.values()).sort();
+  }
+
+  // 循環移動のうち辞書順で最小の綴りをキーとし、コピー用の元の綴りと変更方法は残す。
+  function groupRotations(candidates) {
+    const groups = new Map();
+    for (const candidate of candidates) {
+      const s = candidate.siteswap;
+      let key = s;
+      for (let i = 1; i < s.length; i++) {
+        const rotation = s.slice(i) + s.slice(0, i);
+        if (rotation < key) key = rotation;
+      }
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(candidate);
+    }
+    return [...groups.values()];
   }
 
   // 同じ候補をまとめ、複数の操作で見つかった場合は操作名をすべて残す。

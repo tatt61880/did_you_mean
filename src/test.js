@@ -136,6 +136,17 @@
     );
     printResult('listupDidYouMean', '0個も指定できる', api.listupDidYouMean([1, 0], 0).length > 0, true);
     printResult('listupDidYouMean', '範囲外の球数', api.listupDidYouMean([1, 0], 36), []);
+    const rotations = api.groupRotations(api.groupCandidates(api.listupDidYouMean([7, 3, 5, 1])));
+    printResult(
+      'groupRotations',
+      '綴りと操作を残す',
+      rotations[0].map((c) => [c.siteswap, c.methods]),
+      [
+        ['1357', [TYPE.SWAP]],
+        ['3571', [TYPE.MOVE]],
+        ['7135', [TYPE.MOVE]],
+      ],
+    );
     let valid = true;
     // 独立した判定方法で、探索された候補の着地点がすべて異なることを確認。
     for (let value = 0; value < 1000; value++) {
