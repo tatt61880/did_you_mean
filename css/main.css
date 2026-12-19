@@ -29,7 +29,7 @@ body {
   margin: 16px;
 }
 
-:is(.inner, .profile-links) :is(a, button, input, summary, [tabindex]),
+:is(.inner, .profile) :is(a, button, input, summary, [tabindex]),
 #author-heading {
   scroll-margin-top: var(--header-height, 42px);
 }
@@ -61,7 +61,8 @@ h1 {
   background-color: #c0cbff;
 }
 
-#logo {
+#logo,
+#author-icon {
   flex: none;
   min-height: 0;
   padding: 0;
@@ -414,9 +415,33 @@ summary {
   margin: 10px;
 }
 
-.profile-icon {
+#author-icon {
   grid-row: span 2;
+  width: 96px;
+  touch-action: manipulation;
+}
+
+#author-icon img {
+  display: block;
+  width: 100%;
   height: auto;
+}
+
+.author-juggling {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+
+.author-juggling canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  image-rendering: pixelated;
+  transform-origin: 0 0;
 }
 
 .profile-name {
@@ -470,7 +495,7 @@ summary {
 }
 
 @media (width <= 42em) {
-  .profile-icon {
+  #author-icon {
     grid-row: auto;
     justify-self: end;
     width: 56px;

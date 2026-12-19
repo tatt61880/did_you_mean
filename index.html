@@ -10,6 +10,7 @@
   <link rel="apple-touch-icon" sizes="152x152" href="./images/apple-touch-icon.png?2023.10.27">
   <link rel="stylesheet" href="./css/main.css">
   <script defer src="./src/header.js"></script>
+  <script defer src="./src/author.js"></script>
   <script defer src="./src/did_you_mean.js"></script>
   <script defer src="./src/main.js"></script>
 </head>
@@ -98,7 +99,9 @@
     <section aria-labelledby="author-heading">
       <h2 id="author-heading">このツールの作者</h2>
       <div class="profile">
-        <img class="profile-icon" src="./images/tatt61880.png" width="96" height="96" alt="Tattアイコン">
+        <button type="button" id="author-icon" aria-label="頭の上の3個のボールでジャグリング" disabled>
+          <img src="./images/tatt61880.png" width="96" height="96" alt="Tattアイコン">
+        </button>
         <p class="profile-name">Tatt（たっと）</p>
 
         <dl class="profile-links">
