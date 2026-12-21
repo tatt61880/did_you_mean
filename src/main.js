@@ -11,9 +11,11 @@
     let targetBalls = null;
     let candidates = [];
     let groups = [];
+    let grouped = false;
     const groupOption = document.getElementById('group-option');
     const groupRotations = document.getElementById('group-rotations');
     const status = document.getElementById('result-status');
+    const staleStatus = document.getElementById('stale-status');
     const results = document.getElementById('results');
     const body = document.getElementById('result-body');
     const copyStatus = document.getElementById('copy-status');
@@ -42,9 +44,11 @@
       composing = false;
     });
     input.addEventListener('input', () => {
-      if (status.classList.contains('error')) resetResults();
       clearUndo();
+      onSiteswapChange();
     });
+    ballsInput.addEventListener('input', syncResults);
+    ballsInput.addEventListener('change', syncResults);
     form.addEventListener('submit', (event) => {
       event.preventDefault();
       if (composing) return;
@@ -62,7 +66,7 @@
         previousInput = input.value;
         undo.hidden = false;
         input.value = text;
-        resetResults();
+        onSiteswapChange();
       }
       input.focus();
     }
@@ -70,7 +74,7 @@
       if (previousInput === null) return;
       input.value = previousInput;
       clearUndo();
-      resetResults();
+      onSiteswapChange();
       input.focus();
     });
     document.getElementById('clear').addEventListener('click', () => replaceInput(''));
@@ -80,13 +84,48 @@
     copyURL.addEventListener('click', () => {
       copyText(searchURL(searchedValue, true).href, '検索URL');
     });
-    groupRotations.addEventListener('change', renderCandidates);
-    window.addEventListener('popstate', readURL);
+    groupRotations.addEventListener('change', syncResults);
+    // フォームの値がブラウザーによって復元された後に、表示と検索条件をそろえる。
+    window.addEventListener('popstate', () => setTimeout(readURL, 0));
+    window.addEventListener('pageshow', () => setTimeout(syncResults, 0));
     const initialParams = new URLSearchParams(location.search);
     if (initialParams.has('ss') || initialParams.has('balls')) readURL();
 
-    function resetResults() {
+    function onSiteswapChange() {
+      if (status.classList.contains('error')) resetResults();
+      syncResults();
+    }
+
+    function selectedBalls() {
+      return ballsInput.value === '' ? null : ballsInput.valueAsNumber;
+    }
+
+    function syncResults() {
+      if (!searchedValue) return;
+      const stale =
+        !ballsInput.validity.valid || selectedBalls() !== targetBalls || window.normalizeSiteswap(input.value) !== searchedValue;
+      if (stale !== status.hidden || stale !== copyURL.disabled) {
+        clearCopyNotice();
+        status.hidden = stale;
+        staleStatus.hidden = !stale;
+        results.hidden = stale || !candidates.length;
+        groupOption.hidden = stale || groups.length === candidates.length;
+        setSharing(!stale);
+      }
+      if (!groupOption.hidden && grouped !== groupRotations.checked) renderCandidates();
+    }
+
+    function clearCopyNotice() {
       copyRequest++;
+      manualURL.hidden = true;
+      manualURL.value = '';
+      lastNotice.textContent = '';
+    }
+
+    function resetResults() {
+      clearCopyNotice();
+      status.hidden = false;
+      staleStatus.hidden = true;
       body.replaceChildren();
       results.hidden = true;
       groupOption.hidden = true;
@@ -94,11 +133,7 @@
       groups = [];
       status.textContent = '';
       status.classList.remove('error');
-      manualURL.hidden = true;
-      lastNotice.textContent = '';
-      copyStatus.textContent = '';
-      copyURL.disabled = true;
-      share.hidden = true;
+      setSharing(false);
       input.removeAttribute('aria-invalid');
       searchedValue = '';
     }
@@ -115,6 +150,19 @@
       if (targetBalls === null) url.searchParams.delete('balls');
       else url.searchParams.set('balls', targetBalls);
       return url;
+    }
+
+    function setSharing(enabled) {
+      copyURL.disabled = !enabled;
+      share.hidden = !enabled;
+      if (!enabled) {
+        share.removeAttribute('href');
+        return;
+      }
+      const shareURL = new URL('https://twitter.com/intent/tweet');
+      shareURL.searchParams.set('text', 'もしかしてサイトスワップ: ' + searchedValue);
+      shareURL.searchParams.set('url', searchURL(searchedValue, true).href);
+      share.href = shareURL.href;
     }
 
     function updateURL(value) {
@@ -147,14 +195,9 @@
       }
 
       input.value = value;
-      targetBalls = ballsInput.value === '' ? null : ballsInput.valueAsNumber;
+      targetBalls = selectedBalls();
       searchedValue = value;
-      copyURL.disabled = false;
-      const shareURL = new URL('https://twitter.com/intent/tweet');
-      shareURL.searchParams.set('text', 'もしかしてサイトスワップ: ' + value);
-      shareURL.searchParams.set('url', searchURL(value, true).href);
-      share.href = shareURL.href;
-      share.hidden = false;
+      setSharing(true);
 
       const valid = window.isJugglable(pattern);
       const count = pattern.reduce((a, b) => a + b, 0) / pattern.length;
@@ -185,10 +228,8 @@
     }
 
     function renderCandidates() {
-      copyRequest++;
-      lastNotice.textContent = '';
-      manualURL.hidden = true;
-      const grouped = groupRotations.checked && !groupOption.hidden;
+      clearCopyNotice();
+      grouped = groupRotations.checked && !groupOption.hidden;
       const fragment = document.createDocumentFragment();
       for (const group of grouped ? groups : candidates.map((candidate) => [candidate])) {
         for (const [index, candidate] of group.entries()) {
