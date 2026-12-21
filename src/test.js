@@ -75,6 +75,15 @@
 
   function testInput() {
     for (const [input, expected] of [
+      ['　０9Ａｚ Zａ', { value: '09azza' }],
+      ['　 \t', { value: '' }],
+      ['[53]1', { invalid: { position: 1, character: '[' } }],
+      ['５ ＡK', { invalid: { position: 4, character: 'K' } }],
+      ['５ ５\u200b1', { invalid: { position: 4, character: '\u200b' } }],
+    ]) {
+      printResult('parseSiteswapInput', input, api.parseSiteswapInput(input), expected);
+    }
+    for (const [input, expected] of [
       ['５５ １ Ａ', null],
       ['55\u200b1', { position: 3, character: '\u200b' }],
       ['　５ 5✨1', { position: 5, character: '✨' }],

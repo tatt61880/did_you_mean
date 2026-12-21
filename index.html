@@ -31,10 +31,12 @@
       <form id="search-form">
         <label for="siteswap">サイトスワップ</label>
         <input id="siteswap" name="ss" type="text" placeholder="例: 551 / 7351 / siteswap" autocomplete="off"
-          autocapitalize="none" spellcheck="false" enterkeyhint="search" aria-describedby="input-help result-status">
+          autocapitalize="none" spellcheck="false" enterkeyhint="search" aria-describedby="input-help input-notice result-status">
+        <p id="input-notice" class="hint error" role="status"></p>
         <p id="input-help" class="hint">
-          0〜9・a〜zで入力してください（候補検索は100文字、成立判定は101文字まで）。<br>
-          全角英数字・大文字は半角小文字に変換し、空白は取り除きます。
+          半角の0〜9・a〜zで入力してください。<br>
+          全角英数字は半角に、大文字は小文字に変換し、空白は取り除きます。<br>
+          候補検索は100文字、成立判定は101文字までです。
         </p>
         <div class="form-actions">
           <label for="balls">ボール数 <input type="number" id="balls" name="balls" min="0" max="35" step="1" placeholder="任意"></label>

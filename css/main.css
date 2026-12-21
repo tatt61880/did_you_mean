@@ -172,6 +172,10 @@ label {
   border-radius: 6px;
 }
 
+#input-notice {
+  white-space: pre-wrap;
+}
+
 .hint {
   font-size: 0.875rem;
   color: #52617d;

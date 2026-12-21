@@ -12,6 +12,7 @@
   const api = {
     TYPE,
     normalizeSiteswap,
+    parseSiteswapInput,
     firstInvalidCharacter,
     arrToStr,
     strToArr,
@@ -32,7 +33,13 @@
     return str
       .replace(/[０-９Ａ-Ｚａ-ｚ]/g, (char) => String.fromCharCode(char.charCodeAt(0) - 0xfee0))
       .replace(/\s/g, '')
-      .toLowerCase();
+      .replace(/[A-Z]/g, (char) => char.toLowerCase());
+  }
+
+  // 記号だけを取り除くと別の投げ方になり得るため、不正な入力は全体を拒否する。
+  function parseSiteswapInput(text) {
+    const value = normalizeSiteswap(text);
+    return /^[0-9a-z]*$/.test(value) ? { value } : { invalid: firstInvalidCharacter(text) };
   }
 
   function firstInvalidCharacter(input) {

@@ -7,6 +7,7 @@
   document.addEventListener('DOMContentLoaded', function () {
     const form = document.getElementById('search-form');
     const input = document.getElementById('siteswap');
+    const inputNotice = document.getElementById('input-notice');
     const ballsInput = document.getElementById('balls');
     let targetBalls = null;
     let candidates = [];
@@ -27,6 +28,7 @@
     const undo = document.getElementById('undo');
     let previousInput = null;
     let composing = false;
+    let beforeEdit = { value: '', start: 0, end: 0 };
     let searchedValue = '';
 
     // キャレットだけを基準にスクロールするブラウザーでも、入力欄全体を表示する。
@@ -37,21 +39,100 @@
       });
     });
 
+    function rememberInput() {
+      beforeEdit = { value: input.value, start: input.selectionStart, end: input.selectionEnd, direction: input.selectionDirection };
+    }
+
+    function restoreInput(message) {
+      input.value = beforeEdit.value;
+      input.setSelectionRange(beforeEdit.start, beforeEdit.end, beforeEdit.direction);
+      inputNotice.textContent = message;
+    }
+
+    function pasteError(text, { position, character }) {
+      // 抜粋する場合も、文字位置は空白を含む貼り付け元の先頭から数える。
+      const chars = Array.from(text);
+      const radius = 10;
+      const start = chars.length > 2 * radius + 1 ? Math.max(0, position - 1 - radius) : 0;
+      const end = start + 2 * radius + 1;
+      const excerpt = chars
+        .slice(start, end)
+        .join('')
+        .replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, '□');
+      const preview = (start ? '…' : '') + excerpt + (chars.length > end ? '…' : '');
+      return `貼り付けようとした文字列「${preview}」の${position}文字目にある${describeCharacter(character)}は使えません。`;
+    }
+
+    function checkInsertion(event, text) {
+      if (!text || !event.cancelable || composing) return;
+      const { value, invalid } = window.parseSiteswapInput(text);
+      if (invalid) {
+        event.preventDefault();
+        inputNotice.textContent =
+          event.type === 'paste' || event.inputType === 'insertFromPaste'
+            ? pasteError(text, invalid)
+            : `${describeCharacter(invalid.character)}は使えません。`;
+      } else if (!value) {
+        event.preventDefault();
+        inputNotice.textContent = '';
+      } else if (value !== text && (event.inputType === 'insertText' || event.inputType === 'insertFromPaste')) {
+        // 変換後の文字列もブラウザーで取り消せるようにする。未対応ならinputで変換する。
+        try {
+          if (document.execCommand?.('insertText', false, value)) event.preventDefault();
+        } catch {}
+      }
+    }
+
+    input.addEventListener('paste', (event) => checkInsertion(event, event.clipboardData?.getData('text/plain')));
+    input.addEventListener('beforeinput', (event) => {
+      if (composing || event.isComposing) return;
+      rememberInput();
+      checkInsertion(event, event.data);
+    });
     input.addEventListener('compositionstart', () => {
+      rememberInput();
       composing = true;
     });
-    input.addEventListener('compositionend', () => {
+    input.addEventListener('compositionend', (event) => {
       composing = false;
+      const { value, start, end } = beforeEdit;
+      // 変換のキャンセルや空白だけの確定で、選択していた文字を失わないようにする。
+      if (!event.data?.trim() && window.normalizeSiteswap(input.value) === value.slice(0, start) + value.slice(end)) {
+        restoreInput('');
+        return;
+      }
+      finishInput();
     });
-    input.addEventListener('input', () => {
-      clearUndo();
+    input.addEventListener('input', (event) => {
+      if (composing || event.isComposing) return;
+      if (event.inputType === 'insertFromComposition' && input.value === beforeEdit.value) return;
+      finishInput();
+    });
+
+    function finishInput() {
+      const raw = input.value;
+      const { value, invalid } = window.parseSiteswapInput(raw);
+      if (invalid) {
+        restoreInput(`${describeCharacter(invalid.character)}は使えません。`);
+        return;
+      }
+      if (value !== raw) {
+        const start = window.normalizeSiteswap(raw.slice(0, input.selectionStart)).length;
+        const end = window.normalizeSiteswap(raw.slice(0, input.selectionEnd)).length;
+        const direction = input.selectionDirection;
+        input.value = value;
+        input.setSelectionRange(start, end, direction);
+      }
+      if (value !== beforeEdit.value) clearUndo();
       onSiteswapChange();
-    });
+    }
+
     ballsInput.addEventListener('input', syncResults);
     ballsInput.addEventListener('change', syncResults);
     form.addEventListener('submit', (event) => {
       event.preventDefault();
       if (composing) return;
+      inputNotice.textContent = '';
       if (search()) {
         clearUndo();
         updateURL(searchedValue);
@@ -62,6 +143,7 @@
       undo.hidden = true;
     }
     function replaceInput(text) {
+      inputNotice.textContent = '';
       if (input.value !== text) {
         previousInput = input.value;
         undo.hidden = false;
@@ -90,8 +172,11 @@
     window.addEventListener('pageshow', () => setTimeout(syncResults, 0));
     const initialParams = new URLSearchParams(location.search);
     if (initialParams.has('ss') || initialParams.has('balls')) readURL();
+    else if (input.value) finishInput();
 
     function onSiteswapChange() {
+      rememberInput();
+      inputNotice.textContent = '';
       if (status.classList.contains('error')) resetResults();
       syncResults();
     }
@@ -172,29 +257,31 @@
 
     function readURL() {
       clearUndo();
+      inputNotice.textContent = '';
       const params = new URL(location.href).searchParams;
       const value = params.get('ss');
       const balls = params.get('balls');
       ballsInput.value = /^(?:[0-9]|[12][0-9]|3[0-5])$/.test(balls) ? balls : '';
-      input.value = value || '';
+      input.value = '';
       if (value === null) resetResults();
-      else search();
+      else search(value);
+      rememberInput();
     }
 
-    function search() {
+    function search(raw = input.value) {
       resetResults();
-      const value = window.normalizeSiteswap(input.value);
+      const { value, invalid } = window.parseSiteswapInput(raw);
+      if (invalid) {
+        return showError(
+          `${invalid.position}文字目の${describeCharacter(invalid.character)}は使えません。半角の0〜9・a〜zで入力してください。`,
+        );
+      }
       if (value === '') return showError('サイトスワップを入力してください。');
+      input.value = value;
       if (value.length > maxLength + 1) {
         return showError('候補検索は100文字、成立判定は101文字までです。');
       }
       const pattern = window.strToArr(value);
-      if (pattern === null) {
-        const { position, character } = window.firstInvalidCharacter(input.value);
-        return showError(`${position}文字目の${describeCharacter(character)}は使えません。入力できる文字は0〜9とa〜zです。`);
-      }
-
-      input.value = value;
       targetBalls = selectedBalls();
       searchedValue = value;
       setSharing(true);
