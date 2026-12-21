@@ -12,6 +12,7 @@
   const api = {
     TYPE,
     normalizeSiteswap,
+    firstInvalidCharacter,
     arrToStr,
     strToArr,
     isJugglable,
@@ -32,6 +33,16 @@
       .replace(/[０-９Ａ-Ｚａ-ｚ]/g, (char) => String.fromCharCode(char.charCodeAt(0) - 0xfee0))
       .replace(/\s/g, '')
       .toLowerCase();
+  }
+
+  function firstInvalidCharacter(input) {
+    // 半角への変換や空白の取り除きで、元の入力中の位置を失わないようにする。
+    let position = 0;
+    for (const character of input) {
+      position++;
+      if (!/^[0-9a-z]?$/.test(normalizeSiteswap(character))) return { position, character };
+    }
+    return null;
   }
 
   function isPattern(arr) {

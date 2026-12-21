@@ -75,6 +75,14 @@
 
   function testInput() {
     for (const [input, expected] of [
+      ['５５ １ Ａ', null],
+      ['55\u200b1', { position: 3, character: '\u200b' }],
+      ['　５ 5✨1', { position: 5, character: '✨' }],
+      ['Ａ🤹?', { position: 2, character: '🤹' }],
+    ]) {
+      printResult('firstInvalidCharacter', input, api.firstInvalidCharacter(input), expected);
+    }
+    for (const [input, expected] of [
       ['５５１', '551'],
       ['ＳＩＴＥＳＷＡＰ', 'siteswap'],
       ['Siteswap', 'siteswap'],

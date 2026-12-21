@@ -136,16 +136,17 @@
     function search() {
       resetResults();
       const value = window.normalizeSiteswap(input.value);
-      input.value = value;
       if (value === '') return showError('サイトスワップを入力してください。');
       if (value.length > maxLength + 1) {
         return showError('候補検索は100文字、成立判定は101文字までです。');
       }
       const pattern = window.strToArr(value);
       if (pattern === null) {
-        return showError('入力できる文字は0〜9とa〜zです。');
+        const { position, character } = window.firstInvalidCharacter(input.value);
+        return showError(`${position}文字目の${describeCharacter(character)}は使えません。入力できる文字は0〜9とa〜zです。`);
       }
 
+      input.value = value;
       targetBalls = ballsInput.value === '' ? null : ballsInput.valueAsNumber;
       searchedValue = value;
       copyURL.disabled = false;
@@ -227,6 +228,24 @@
       }
       body.replaceChildren(fragment);
       results.hidden = !candidates.length;
+    }
+
+    function describeCharacter(character) {
+      if (!/[\p{Default_Ignorable_Code_Point}\p{Cc}\p{Cf}\p{M}\p{White_Space}\u2800]/u.test(character)) {
+        return `「${character}」`;
+      }
+      const names = {
+        0xad: 'ソフトハイフン',
+        0x200b: 'ゼロ幅スペース',
+        0x200c: 'ゼロ幅非接合子',
+        0x200d: 'ゼロ幅接合子',
+        0x200e: '左から右へのマーク',
+        0x200f: '右から左へのマーク',
+        0x2060: '単語結合子',
+        0x2800: '点字の空白',
+      };
+      const code = character.codePointAt(0);
+      return `${names[code] || '見えにくい文字'}（U+${code.toString(16).toUpperCase().padStart(4, '0')}）`;
     }
 
     function showError(message) {
