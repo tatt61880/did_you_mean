@@ -156,6 +156,11 @@ label {
   font-weight: bold;
 }
 
+#siteswap,
+#balls {
+  scroll-margin-top: calc(var(--header-height, 42px) + 16px);
+}
+
 #siteswap {
   width: 100%;
   min-width: 0;

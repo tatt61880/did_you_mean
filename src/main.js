@@ -27,6 +27,14 @@
     let composing = false;
     let searchedValue = '';
 
+    // キャレットだけを基準にスクロールするブラウザーでも、入力欄全体を表示する。
+    form.addEventListener('focusin', ({ target }) => {
+      if (target !== input && target !== ballsInput) return;
+      requestAnimationFrame(() => {
+        if (document.activeElement === target) target.scrollIntoView({ block: 'nearest' });
+      });
+    });
+
     input.addEventListener('compositionstart', () => {
       composing = true;
     });
