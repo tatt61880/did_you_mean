@@ -8,8 +8,6 @@
     const form = document.getElementById('search-form');
     const input = document.getElementById('siteswap');
     const inputNotice = document.getElementById('input-notice');
-    const ballsInput = document.getElementById('balls');
-    let targetBalls = null;
     let candidates = [];
     let groups = [];
     let grouped = false;
@@ -32,10 +30,9 @@
     let searchedValue = '';
 
     // キャレットだけを基準にスクロールするブラウザーでも、入力欄全体を表示する。
-    form.addEventListener('focusin', ({ target }) => {
-      if (target !== input && target !== ballsInput) return;
+    input.addEventListener('focus', () => {
       requestAnimationFrame(() => {
-        if (document.activeElement === target) target.scrollIntoView({ block: 'nearest' });
+        if (document.activeElement === input) input.scrollIntoView({ block: 'nearest' });
       });
     });
 
@@ -129,8 +126,6 @@
       onSiteswapChange();
     }
 
-    ballsInput.addEventListener('input', syncResults);
-    ballsInput.addEventListener('change', syncResults);
     form.addEventListener('submit', (event) => {
       event.preventDefault();
       if (composing) return;
@@ -171,8 +166,7 @@
     // フォームの値がブラウザーによって復元された後に、表示と検索条件をそろえる。
     window.addEventListener('popstate', () => setTimeout(readURL, 0));
     window.addEventListener('pageshow', () => setTimeout(syncResults, 0));
-    const initialParams = new URLSearchParams(location.search);
-    if (initialParams.has('ss') || initialParams.has('balls')) readURL();
+    if (new URLSearchParams(location.search).has('ss')) readURL();
     else if (input.value) finishInput();
 
     function onSiteswapChange() {
@@ -182,14 +176,9 @@
       syncResults();
     }
 
-    function selectedBalls() {
-      return ballsInput.value === '' ? null : ballsInput.valueAsNumber;
-    }
-
     function syncResults() {
       if (!searchedValue) return;
-      const stale =
-        !ballsInput.validity.valid || selectedBalls() !== targetBalls || window.normalizeSiteswap(input.value) !== searchedValue;
+      const stale = window.normalizeSiteswap(input.value) !== searchedValue;
       if (stale !== status.hidden || stale !== copyURL.disabled) {
         clearCopyNotice();
         status.hidden = stale;
@@ -233,8 +222,8 @@
       }
       if (value === '') url.searchParams.delete('ss');
       else url.searchParams.set('ss', value);
-      if (targetBalls === null) url.searchParams.delete('balls');
-      else url.searchParams.set('balls', targetBalls);
+      // 以前の検索URLに含まれるボール数の指定は引き継がない。
+      url.searchParams.delete('balls');
       return url;
     }
 
@@ -261,8 +250,6 @@
       inputNotice.textContent = '';
       const params = new URL(location.href).searchParams;
       const value = params.get('ss');
-      const balls = params.get('balls');
-      ballsInput.value = /^(?:[0-9]|[12][0-9]|3[0-5])$/.test(balls) ? balls : '';
       input.value = '';
       if (value === null) resetResults();
       else search(value, 'URLで指定された文字列');
@@ -281,28 +268,23 @@
         return showError('候補検索は100文字、成立判定は101文字までです。');
       }
       const pattern = window.strToArr(value);
-      targetBalls = selectedBalls();
       searchedValue = value;
       setSharing(true);
 
-      const valid = window.isJugglable(pattern);
-      const count = pattern.reduce((a, b) => a + b, 0) / pattern.length;
-      if (valid) {
+      if (window.isJugglable(pattern)) {
+        const count = pattern.reduce((a, b) => a + b, 0) / pattern.length;
         status.append(`「${value}」は${count}個のボールでジャグリング可能です。 `, createViewerLink(value));
-        if (targetBalls === null || count === targetBalls) return true;
-        status.append(' ');
-      } else {
-        status.textContent = '「' + value + '」はジャグリングできません。';
+        return true;
       }
+      status.textContent = '「' + value + '」はジャグリングできません。';
       if (value.length > maxLength) {
         status.append('候補を探せるのは100文字までです。');
         return true;
       }
 
-      candidates = window.groupCandidates(window.listupDidYouMean(pattern, targetBalls));
-      if (targetBalls !== null) status.append(`ボール${targetBalls}個の`);
+      candidates = window.groupCandidates(window.listupDidYouMean(pattern));
       if (candidates.length === 0) {
-        candidates = window.nearbyExamples(pattern, targetBalls);
+        candidates = window.nearbyExamples(pattern);
         status.append('候補は通常の検索範囲にありません。同じ文字数で成立する例を表示します。');
       } else {
         status.append(`候補が${candidates.length}件見つかりました。`);

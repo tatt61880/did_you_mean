@@ -156,11 +156,6 @@ label {
   font-weight: bold;
 }
 
-#siteswap,
-#balls {
-  scroll-margin-top: calc(var(--header-height, 42px) + 16px);
-}
-
 #siteswap {
   width: 100%;
   min-width: 0;
@@ -168,6 +163,7 @@ label {
   font-family: ui-monospace, monospace;
   font-size: 1.2rem;
   color: inherit;
+  scroll-margin-top: calc(var(--header-height, 42px) + 16px);
   border: 1px solid #7a89ac;
   border-radius: 6px;
 }
@@ -189,21 +185,6 @@ label {
 
 .form-actions {
   margin-top: 12px;
-}
-
-.form-actions label {
-  margin: 0;
-}
-
-#balls {
-  width: 5em;
-  min-height: 44px;
-  padding: 6px;
-  font: inherit;
-  font-weight: normal;
-  color: inherit;
-  border: 1px solid #7a89ac;
-  border-radius: 6px;
 }
 
 .example-actions {

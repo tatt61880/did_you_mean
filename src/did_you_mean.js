@@ -139,8 +139,7 @@
     }
   }
 
-  function listupDidYouMean(pat, targetBalls = null) {
-    if (targetBalls !== null && (!Number.isInteger(targetBalls) || targetBalls < 0 || targetBalls > 35)) return [];
+  function listupDidYouMean(pat) {
     if (!isPattern(pat) || pat.length === 0) return [];
     const unique = new Map();
     function add(method, trial) {
@@ -150,28 +149,26 @@
     const n = pat.length;
     const sum = pat.reduce((a, b) => a + b, 0);
     for (let i = 0; i < n; i++) {
-      if (targetBalls !== null && sum - pat[i] !== targetBalls * (n - 1)) continue;
       const trial = pat.slice();
       trial.splice(i, 1);
       if (isJugglable(trial)) add(TYPE.REMOVE, trial);
     }
 
-    if (sum % n === 0 && (targetBalls === null || targetBalls === sum / n)) addReorders(pat, add);
+    if (sum % n === 0) addReorders(pat, add);
 
     // 変更・挿入後の球数から、必要な高さを逆算する。
-    const targets = targetBalls === null ? new Set([Math.floor(sum / n), Math.ceil(sum / n)]) : [targetBalls];
+    const targets = new Set([Math.floor(sum / n), Math.ceil(sum / n)]);
     for (const balls of targets) {
       const delta = balls * n - sum;
       if (delta !== 0) {
         for (let i = 0; i < n; i++) {
           const trial = pat.slice();
-          if (targetBalls !== null && trial[i] + delta > 35) continue;
           trial[i] += delta;
           if (isJugglable(trial)) add(TYPE.CHANGE, trial);
         }
       }
       const height = balls * (n + 1) - sum;
-      if (height < 0 || (targetBalls !== null && height > 35)) continue;
+      if (height < 0) continue;
       for (let i = 0; i <= n; i++) {
         const trial = pat.slice();
         trial.splice(i, 0, height);
@@ -206,7 +203,7 @@
     return example;
   }
 
-  // 指定球数の同じ高さを並べた列から、総和を変えずに2投の着地を入れ替える。
+  // 同じ高さを並べた列から、総和を変えずに2投の着地を入れ替える。
   // 元と一致した投げは固定し、残った位置でさらに一致する組を探す。
   function matchBallCount(pat, balls) {
     const n = pat.length;
@@ -248,15 +245,13 @@
     return visit(pat.slice(1)) ? trial : null;
   }
 
-  function nearbyExamples(pat, targetBalls = null) {
+  function nearbyExamples(pat) {
     if (!isPattern(pat) || !pat.length || pat.length > 100 || pat.some((h) => h > 35)) return [];
-    if (targetBalls !== null && (!Number.isInteger(targetBalls) || targetBalls < 0 || targetBalls > 35)) return [];
     const average = pat.reduce((sum, h) => sum + h, 0) / pat.length;
-    const candidate = targetBalls === null ? fillMissingLandings(pat) : null;
-    const example = candidate ?? matchBallCount(pat, targetBalls ?? Math.round(average));
+    const example = fillMissingLandings(pat) ?? matchBallCount(pat, Math.round(average));
     const changed = example.filter((h, i) => h !== pat[i]).length;
     const entries = changed ? [[changed + '字変更', example]] : [];
-    if (Number.isInteger(average) && (targetBalls === null || targetBalls === average)) {
+    if (Number.isInteger(average)) {
       const other = rearrange(pat);
       if (other && other.some((h, i) => h !== pat[i])) entries.push(['並べ替え', other]);
     }

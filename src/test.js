@@ -144,15 +144,13 @@
       api.listupDidYouMean([1, 2, 3]).some(([method, p]) => method === TYPE.MOVE && api.arrToStr(p) === '231'),
       true,
     );
-    const sevenBalls = api.groupCandidates(api.listupDidYouMean([5, 5, 1], 7));
+    const candidates = api.groupCandidates(api.listupDidYouMean([5, 5, 1]));
     printResult(
-      'listupDidYouMean',
-      '指定した球数でもとの平均から離れた候補も探す',
-      sevenBalls.length > 0 && sevenBalls.every((c) => c.balls === 7),
-      true,
+      'groupCandidates',
+      '551の候補をボール数の少ない順に並べる',
+      candidates.map((c) => c.balls),
+      [3, 3, 3, 3, 3, 4, 4, 4, 4, 5],
     );
-    printResult('listupDidYouMean', '0個も指定できる', api.listupDidYouMean([1, 0], 0).length > 0, true);
-    printResult('listupDidYouMean', '範囲外の球数', api.listupDidYouMean([1, 0], 36), []);
     const rotations = api.groupRotations(api.groupCandidates(api.listupDidYouMean([7, 3, 5, 1])));
     printResult(
       'groupRotations',
@@ -171,18 +169,13 @@
     let fallbackValid = true;
     for (let n = 2; n <= 100; n++) {
       const input = Array.from({ length: n }, (_, i) => (n - i) % 36);
-      for (const balls of [null, 0, 5, 35]) {
-        for (const example of api.nearbyExamples(input, balls)) {
-          if (
-            example.siteswap.length !== n ||
-            !api.isJugglable(api.strToArr(example.siteswap)) ||
-            (balls !== null && balls !== example.balls)
-          )
-            fallbackValid = false;
-        }
+      const examples = api.nearbyExamples(input);
+      if (!examples.length) fallbackValid = false;
+      for (const example of examples) {
+        if (example.siteswap.length !== n || !api.isJugglable(api.strToArr(example.siteswap))) fallbackValid = false;
       }
     }
-    printResult('nearbyExamples', '文字数と指定球数を保つ成立例', fallbackValid, true);
+    printResult('nearbyExamples', '元の文字数を保つ成立例', fallbackValid, true);
     let valid = true;
     // 独立した判定方法で、探索された候補の着地点がすべて異なることを確認。
     for (let value = 0; value < 1000; value++) {
