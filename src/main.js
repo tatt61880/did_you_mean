@@ -98,6 +98,10 @@
     function searchURL(value, shareable = false) {
       const url =
         shareable && location.protocol === 'file:' ? new URL('https://tatt61880.github.io/did_you_mean/') : new URL(location.href);
+      if (shareable) {
+        url.search = '';
+        url.hash = '';
+      }
       if (value === '') url.searchParams.delete('ss');
       else url.searchParams.set('ss', value);
       if (targetBalls === null) url.searchParams.delete('balls');
