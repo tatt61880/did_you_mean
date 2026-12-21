@@ -19,6 +19,7 @@
     isJugglable,
     listupDidYouMean,
     groupCandidates,
+    sortCandidates,
     groupRotations,
     nearbyExamples,
   };
@@ -292,6 +293,21 @@
       const candidate = candidates.get(siteswap);
       if (!candidate.methods.includes(method)) candidate.methods.push(method);
     }
-    return Array.from(candidates.values()).sort((a, b) => a.balls - b.balls || a.siteswap.localeCompare(b.siteswap));
+    return sortCandidates(candidates.values());
+  }
+
+  // 変更内容は概要の掲載順。複数の方法がある場合は先頭の表示を使う。
+  const methodOrder = [...Object.values(TYPE), '並べ替え'];
+  function methodRank(method) {
+    return methodOrder.indexOf(method.endsWith('字変更') ? TYPE.CHANGE : method);
+  }
+
+  function sortCandidates(candidates, key = 'balls', descending = false) {
+    const direction = descending ? -1 : 1;
+    return [...candidates].sort((a, b) => {
+      if (key === 'siteswap') return direction * a.siteswap.localeCompare(b.siteswap);
+      const diff = key === 'methods' ? methodRank(a.methods[0]) - methodRank(b.methods[0]) : a.balls - b.balls;
+      return direction * diff || a.siteswap.localeCompare(b.siteswap);
+    });
   }
 })();

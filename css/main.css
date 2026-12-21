@@ -304,8 +304,66 @@ code {
   max-width: 100%;
 }
 
-#result-table th:nth-child(2) {
-  width: 5em;
+#result-table th:not(:last-child) {
+  padding: 0;
+}
+
+#result-table th button {
+  display: flex;
+  gap: 0.3em;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 4px 8px;
+  font: inherit;
+  color: inherit;
+  white-space: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+
+#result-table th button:hover {
+  background-color: #d6e0ff;
+}
+
+#result-table th button:focus-visible {
+  outline-offset: -3px;
+}
+
+#result-table th button span {
+  display: grid;
+  gap: 2px;
+  color: #52617d;
+}
+
+#result-table th button span::before,
+#result-table th button span::after {
+  content: '';
+  border: 0.32em solid transparent;
+}
+
+#result-table th button span::before {
+  border-top: 0;
+  border-bottom-color: currentcolor;
+}
+
+#result-table th button span::after {
+  border-top-color: currentcolor;
+  border-bottom: 0;
+}
+
+#result-table th[aria-sort] {
+  background-color: #c0cbff;
+}
+
+#result-table [aria-sort] button span {
+  color: inherit;
+}
+
+#result-table [aria-sort='ascending'] span::after,
+#result-table [aria-sort='descending'] span::before {
+  display: none;
 }
 
 #result-table td:first-child {
@@ -531,12 +589,16 @@ summary {
     white-space: normal;
   }
 
+  #result-table th button {
+    padding-inline: 2px;
+  }
+
   #result-table th:first-child {
-    width: 23%;
+    width: 19%;
   }
 
   #result-table th:nth-child(2) {
-    width: 18%;
+    width: 24%;
   }
 
   #result-table th:nth-child(3) {

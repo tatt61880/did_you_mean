@@ -17,6 +17,9 @@
     const staleStatus = document.getElementById('stale-status');
     const results = document.getElementById('results');
     const body = document.getElementById('result-body');
+    const sortButtons = document.querySelectorAll('#result-table [data-sort]');
+    let sortKey = 'balls';
+    let descending = false;
     const copyStatus = document.getElementById('copy-status');
     const copyURL = document.getElementById('copy-url');
     const share = document.getElementById('share');
@@ -163,6 +166,15 @@
       copyText(searchURL(searchedValue, true).href, '検索URL');
     });
     groupRotations.addEventListener('change', syncResults);
+    for (const button of sortButtons) {
+      button.addEventListener('click', () => {
+        descending = sortKey === button.dataset.sort && !descending;
+        sortKey = button.dataset.sort;
+        for (const other of sortButtons) other.parentElement.removeAttribute('aria-sort');
+        button.parentElement.setAttribute('aria-sort', descending ? 'descending' : 'ascending');
+        updateResults(window.sortCandidates(candidates, sortKey, descending));
+      });
+    }
     // フォームの値がブラウザーによって復元された後に、表示と検索条件をそろえる。
     window.addEventListener('popstate', () => setTimeout(readURL, 0));
     window.addEventListener('pageshow', () => setTimeout(syncResults, 0));
@@ -282,18 +294,24 @@
         return true;
       }
 
-      candidates = window.groupCandidates(window.listupDidYouMean(pattern));
-      if (candidates.length === 0) {
-        candidates = window.nearbyExamples(pattern);
+      let found = window.groupCandidates(window.listupDidYouMean(pattern));
+      if (found.length === 0) {
+        found = window.nearbyExamples(pattern);
         status.append('通常の探索範囲では候補が見つかりませんでした。同じ文字数で成立する例を表示します。');
       } else {
-        status.append(`候補が${candidates.length}件見つかりました。`);
+        status.append(`候補が${found.length}件見つかりました。`);
         status.append(document.createElement('br'), '探索範囲を限定しているため、すべての候補が見つかるとは限りません。');
       }
+      // 取得時点ではボール数の昇順。同じページでの次の検索にも選択した順序を使う。
+      updateResults(sortKey === 'balls' && !descending ? found : window.sortCandidates(found, sortKey, descending));
+      return true;
+    }
+
+    function updateResults(ordered) {
+      candidates = ordered;
       groups = window.groupRotations(candidates);
       groupOption.hidden = groups.length === candidates.length;
       renderCandidates();
-      return true;
     }
 
     function renderCandidates() {

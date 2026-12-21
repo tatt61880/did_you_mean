@@ -190,11 +190,60 @@
     printResult('listupDidYouMean', '000〜999の全候補の成立性', valid, true);
   }
 
+  function testSorting() {
+    const candidates = api.groupCandidates(api.listupDidYouMean(api.strToArr('99a')));
+    const descending = api.sortCandidates(candidates, 'balls', true);
+    printResult(
+      'sortCandidates',
+      'ボール数は数値順',
+      descending.map((c) => c.balls),
+      [10, 10, 10, 10, 9, 9, 9, 9, 9],
+    );
+    printResult('sortCandidates', '元の候補の順序を保つ', candidates[0].balls, 9);
+
+    const rows = api.groupCandidates(api.listupDidYouMean(api.strToArr('7351')));
+    const byMethod = api.sortCandidates(rows, 'methods');
+    printResult(
+      'sortCandidates',
+      '概要の掲載順',
+      byMethod.map((c) => c.siteswap),
+      ['73451', '3571', '7135', '1357', '7531'],
+    );
+    printResult(
+      'sortCandidates',
+      '候補の辞書順',
+      api.sortCandidates(byMethod, 'siteswap').map((c) => c.siteswap),
+      ['1357', '3571', '7135', '73451', '7531'],
+    );
+    printResult(
+      'sortCandidates',
+      '降順でも開始位置だけが違う候補をまとめる',
+      api.groupRotations(api.sortCandidates(rows, 'siteswap', true)).map((g) => g.map((c) => c.siteswap)),
+      [['7531'], ['73451'], ['7135', '3571', '1357']],
+    );
+
+    const multiple = api.groupCandidates(api.listupDidYouMean(api.strToArr('0022')));
+    printResult(
+      'sortCandidates',
+      '複数の変更内容は先頭の方法で比較する',
+      api.sortCandidates(multiple, 'methods', true).map((c) => c.siteswap),
+      ['2020', '0202'],
+    );
+    const examples = api.nearbyExamples(api.strToArr('10432'));
+    printResult(
+      'sortCandidates',
+      '成立例の変更内容を降順に並べる',
+      api.sortCandidates(examples, 'methods', true).map((c) => c.methods[0]),
+      ['並べ替え', '4字変更'],
+    );
+  }
+
   function testAll() {
     testIsSiteswap();
     testDidYouMean();
     testInput();
     testCandidates();
+    testSorting();
     const passed = results.filter((result) => result.passed);
     const failed = results.filter((result) => !result.passed);
     const message = passed.length + '件成功 / ' + failed.length + '件失敗';

@@ -54,14 +54,14 @@
       <p id="result-status" class="result-status" role="status" aria-live="polite" aria-atomic="true"></p>
       <p id="stale-status" class="result-status" role="status" hidden>検索条件が変わりました。もう一度検索してください。</p>
       <label id="group-option" hidden><input type="checkbox" id="group-rotations"> 開始位置だけが違う候補をまとめる</label>
-      <div id="results" class="table-scroll" tabindex="0" role="region" aria-label="検索候補" hidden>
+      <div id="results" class="table-scroll" tabindex="0" role="region" aria-label="検索結果" hidden>
         <table id="result-table">
-          <caption>候補一覧（ボールの数が少ない順）</caption>
+          <caption>検索結果</caption>
           <thead>
             <tr>
-              <th scope="col">候補</th>
-              <th scope="col">ボール数</th>
-              <th scope="col">変更内容</th>
+              <th scope="col"><button type="button" data-sort="siteswap">候補<span aria-hidden="true"></span></button></th>
+              <th scope="col" aria-sort="ascending"><button type="button" data-sort="balls">ボール数<span aria-hidden="true"></span></button></th>
+              <th scope="col"><button type="button" data-sort="methods">変更内容<span aria-hidden="true"></span></button></th>
               <th scope="col">操作</th>
             </tr>
           </thead>
