@@ -223,6 +223,20 @@ button.history-button {
   padding: 0;
 }
 
+button.history-button:enabled {
+  touch-action: pinch-zoom;
+  /* stylelint-disable-next-line property-no-vendor-prefix -- Safariで長押し中に文字を選択させない */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+button.history-button.is-held:enabled {
+  color: #ffffff;
+  background-color: #305bb1;
+  border-color: #305bb1;
+}
+
 .history-button svg {
   pointer-events: none;
   fill: none;

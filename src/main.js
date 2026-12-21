@@ -92,6 +92,7 @@
 
     input.addEventListener('paste', (event) => checkInsertion(event, event.clipboardData?.getData('text/plain')));
     input.addEventListener('beforeinput', (event) => {
+      stopRepeat();
       if (composing || event.isComposing) return;
       beforeEdit = snapshot();
       if (event.inputType === 'historyUndo' || event.inputType === 'historyRedo') {
@@ -104,6 +105,7 @@
       checkInsertion(event, event.data);
     });
     input.addEventListener('compositionstart', () => {
+      stopRepeat();
       beforeEdit = snapshot();
       composing = true;
     });
@@ -148,6 +150,7 @@
     }
 
     form.addEventListener('submit', (event) => {
+      stopRepeat();
       event.preventDefault();
       if (composing) return;
       inputNotice.textContent = '';
@@ -160,6 +163,7 @@
     }
 
     function replaceInput(text) {
+      stopRepeat();
       if (composing) return;
       edits.record(snapshot(), text);
       input.value = text;
@@ -168,14 +172,18 @@
     }
 
     function moveHistory(button) {
-      if (composing || button.disabled) return;
+      if (composing || button.disabled) return false;
       const state = button === undo ? edits.undo(snapshot()) : edits.redo(snapshot());
       setInput(state);
       onSiteswapChange();
+      return !button.disabled;
     }
 
-    form.addEventListener('keydown', (event) => {
+    document.addEventListener('keydown', (event) => {
+      // 履歴の端でボタンが無効になり、フォーカスがbodyに移った後も受け付ける。
+      if (event.target !== document.body && !form.contains(event.target)) return;
       if (composing || event.isComposing || event.altKey || !(event.ctrlKey || event.metaKey)) return;
+      stopRepeat();
       const key = event.key.toLowerCase();
       if (key === 'z') {
         event.preventDefault();
@@ -185,9 +193,7 @@
         moveHistory(redo);
       }
     });
-    for (const button of [undo, redo]) {
-      button.addEventListener('click', () => moveHistory(button));
-    }
+    const stopRepeat = setupHistoryButtons([undo, redo], moveHistory);
     updateHistoryButtons();
     document.getElementById('clear').addEventListener('click', () => replaceInput(''));
     for (const button of form.querySelectorAll('[data-example]')) {
@@ -290,6 +296,7 @@
     }
 
     function readURL() {
+      stopRepeat();
       edits.clear();
       updateHistoryButtons();
       inputNotice.textContent = '';
@@ -478,4 +485,74 @@
       return link;
     }
   });
+
+  function setupHistoryButtons(buttons, step) {
+    let press = null;
+    let timer;
+
+    function stop() {
+      clearTimeout(timer);
+      press?.button.classList.remove('is-held');
+      press = null;
+    }
+
+    function start(button, pointerId, key) {
+      press = { button, pointerId, key };
+      button.classList.add('is-held');
+      function advance(delay) {
+        if (!step(button) || !press) return stop();
+        timer = setTimeout(() => advance(140), delay);
+      }
+      advance(400);
+    }
+
+    for (const button of buttons) {
+      button.addEventListener('pointerdown', (event) => {
+        if (event.button !== 0 || button.disabled || press) return;
+        event.preventDefault();
+        // 指がボタンの外に出ても、離すまで同じボタンを操作する。
+        button.setPointerCapture(event.pointerId);
+        start(button, event.pointerId, null);
+      });
+      for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+        button.addEventListener(type, (event) => {
+          if (press?.pointerId === event.pointerId) stop();
+        });
+      }
+      // 画面回転で指の下に移動した別のボタンに、タップ由来のclickを送らせない。
+      button.addEventListener(
+        'touchend',
+        (event) => {
+          if (event.cancelable) event.preventDefault();
+        },
+        { passive: false },
+      );
+      button.addEventListener('contextmenu', (event) => event.preventDefault());
+      button.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        event.preventDefault();
+        if (!event.repeat && !press) start(button, null, event.key);
+      });
+      button.addEventListener('keyup', (event) => {
+        if (press?.key !== event.key) return;
+        event.preventDefault();
+        stop();
+      });
+      button.addEventListener('blur', () => {
+        if (press?.button === button && press.key) stop();
+      });
+      // ポインターとキーは押した時点で処理済み。支援技術からのクリックは受け付ける。
+      button.addEventListener('click', (event) => {
+        if (!press && event.detail === 0 && !event.pointerType) step(button);
+      });
+    }
+    window.addEventListener('blur', stop);
+    window.addEventListener('pagehide', stop);
+    window.matchMedia('(orientation: portrait)').addEventListener('change', stop);
+    window.screen.orientation?.addEventListener('change', stop);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) stop();
+    });
+    return stop;
+  }
 })();
