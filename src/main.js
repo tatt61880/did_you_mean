@@ -49,8 +49,8 @@
       inputNotice.textContent = message;
     }
 
-    function pasteError(text, { position, character }) {
-      // 抜粋する場合も、文字位置は空白を含む貼り付け元の先頭から数える。
+    function invalidTextError(source, text, { position, character }) {
+      // 抜粋する場合も、文字位置は空白を含む元の文字列の先頭から数える。
       const chars = Array.from(text);
       const radius = 10;
       const start = chars.length > 2 * radius + 1 ? Math.max(0, position - 1 - radius) : 0;
@@ -60,7 +60,9 @@
         .join('')
         .replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, '□');
       const preview = (start ? '…' : '') + excerpt + (chars.length > end ? '…' : '');
-      return `貼り付けようとした文字列「${preview}」の${position}文字目にある${describeCharacter(character)}は使えません。`;
+      const target = `${source}「${preview}」`;
+      if (start) return `${target}にある${describeCharacter(character)}は使えません（元の文字列の${position}文字目）。`;
+      return `${target}の${position}文字目にある${describeCharacter(character)}は使えません。`;
     }
 
     function checkInsertion(event, text) {
@@ -70,7 +72,7 @@
         event.preventDefault();
         inputNotice.textContent =
           event.type === 'paste' || event.inputType === 'insertFromPaste'
-            ? pasteError(text, invalid)
+            ? invalidTextError('貼り付けようとした文字列', text, invalid)
             : `${describeCharacter(invalid.character)}は使えません。`;
       } else if (!value) {
         event.preventDefault();
@@ -143,13 +145,12 @@
       undo.hidden = true;
     }
     function replaceInput(text) {
-      inputNotice.textContent = '';
       if (input.value !== text) {
         previousInput = input.value;
         undo.hidden = false;
         input.value = text;
-        onSiteswapChange();
       }
+      onSiteswapChange();
       input.focus();
     }
     undo.addEventListener('click', () => {
@@ -264,17 +265,15 @@
       ballsInput.value = /^(?:[0-9]|[12][0-9]|3[0-5])$/.test(balls) ? balls : '';
       input.value = '';
       if (value === null) resetResults();
-      else search(value);
+      else search(value, 'URLで指定された文字列');
       rememberInput();
     }
 
-    function search(raw = input.value) {
+    function search(raw = input.value, source = '入力した文字列') {
       resetResults();
       const { value, invalid } = window.parseSiteswapInput(raw);
       if (invalid) {
-        return showError(
-          `${invalid.position}文字目の${describeCharacter(invalid.character)}は使えません。半角の0〜9・a〜zで入力してください。`,
-        );
+        return showError(invalidTextError(source, raw, invalid) + '半角の0〜9・a〜zで入力してください。');
       }
       if (value === '') return showError('サイトスワップを入力してください。');
       input.value = value;
