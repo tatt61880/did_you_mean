@@ -74,7 +74,8 @@
     });
     groupRotations.addEventListener('change', renderCandidates);
     window.addEventListener('popstate', readURL);
-    readURL();
+    const initialParams = new URLSearchParams(location.search);
+    if (initialParams.has('ss') || initialParams.has('balls')) readURL();
 
     function resetResults() {
       copyRequest++;
