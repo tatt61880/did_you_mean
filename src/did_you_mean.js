@@ -13,6 +13,7 @@
     TYPE,
     normalizeSiteswap,
     parseSiteswapInput,
+    createInputHistory,
     firstInvalidCharacter,
     arrToStr,
     strToArr,
@@ -41,6 +42,39 @@
   function parseSiteswapInput(text) {
     const value = normalizeSiteswap(text);
     return /^[0-9a-z]*$/.test(value) ? { value } : { invalid: firstInvalidCharacter(text) };
+  }
+
+  // 入力方法にかかわらず、確定した変更ごとに直前の値と選択範囲を記録する。
+  function createInputHistory() {
+    const past = [];
+    const future = [];
+    return {
+      get canUndo() {
+        return past.length > 0;
+      },
+      get canRedo() {
+        return future.length > 0;
+      },
+      record(before, value) {
+        if (before.value === value) return;
+        past.push(before);
+        future.length = 0;
+      },
+      undo(current) {
+        if (!past.length) return current;
+        future.push(current);
+        return past.pop();
+      },
+      redo(current) {
+        if (!future.length) return current;
+        past.push(current);
+        return future.pop();
+      },
+      clear() {
+        past.length = 0;
+        future.length = 0;
+      },
+    };
   }
 
   function firstInvalidCharacter(input) {

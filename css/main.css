@@ -216,6 +216,22 @@ button:disabled {
   opacity: 0.5;
 }
 
+button.history-button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  padding: 0;
+}
+
+.history-button svg {
+  pointer-events: none;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .example-actions button {
   padding: 6px 8px;
   font-size: 0.875rem;

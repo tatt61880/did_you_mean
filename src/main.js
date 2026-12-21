@@ -27,7 +27,8 @@
     let lastNotice = copyStatus;
     let copyRequest = 0;
     const undo = document.getElementById('undo');
-    let previousInput = null;
+    const redo = document.getElementById('redo');
+    const edits = window.createInputHistory();
     let composing = false;
     let beforeEdit = { value: '', start: 0, end: 0 };
     let searchedValue = '';
@@ -39,13 +40,17 @@
       });
     });
 
-    function rememberInput() {
-      beforeEdit = { value: input.value, start: input.selectionStart, end: input.selectionEnd, direction: input.selectionDirection };
+    function snapshot() {
+      return { value: input.value, start: input.selectionStart, end: input.selectionEnd, direction: input.selectionDirection };
+    }
+
+    function setInput(state) {
+      input.value = state.value;
+      input.setSelectionRange(state.start, state.end, state.direction);
     }
 
     function restoreInput(message) {
-      input.value = beforeEdit.value;
-      input.setSelectionRange(beforeEdit.start, beforeEdit.end, beforeEdit.direction);
+      setInput(beforeEdit);
       inputNotice.textContent = message;
     }
 
@@ -78,7 +83,7 @@
         event.preventDefault();
         inputNotice.textContent = '';
       } else if (value !== text && (event.inputType === 'insertText' || event.inputType === 'insertFromPaste')) {
-        // 変換後の文字列もブラウザーで取り消せるようにする。未対応ならinputで変換する。
+        // 変換後の文字列を挿入する。未対応ならinputで変換する。
         try {
           if (document.execCommand?.('insertText', false, value)) event.preventDefault();
         } catch {}
@@ -88,11 +93,18 @@
     input.addEventListener('paste', (event) => checkInsertion(event, event.clipboardData?.getData('text/plain')));
     input.addEventListener('beforeinput', (event) => {
       if (composing || event.isComposing) return;
-      rememberInput();
+      beforeEdit = snapshot();
+      if (event.inputType === 'historyUndo' || event.inputType === 'historyRedo') {
+        if (event.cancelable) {
+          event.preventDefault();
+          moveHistory(event.inputType === 'historyUndo' ? undo : redo);
+        }
+        return;
+      }
       checkInsertion(event, event.data);
     });
     input.addEventListener('compositionstart', () => {
-      rememberInput();
+      beforeEdit = snapshot();
       composing = true;
     });
     input.addEventListener('compositionend', (event) => {
@@ -107,6 +119,12 @@
     });
     input.addEventListener('input', (event) => {
       if (composing || event.isComposing) return;
+      // beforeinputをキャンセルできない場合も、ブラウザーと二重に取り消さない。
+      if (event.inputType === 'historyUndo' || event.inputType === 'historyRedo') {
+        setInput(beforeEdit);
+        moveHistory(event.inputType === 'historyUndo' ? undo : redo);
+        return;
+      }
       if (event.inputType === 'insertFromComposition' && input.value === beforeEdit.value) return;
       finishInput();
     });
@@ -125,7 +143,7 @@
         input.value = value;
         input.setSelectionRange(start, end, direction);
       }
-      if (value !== beforeEdit.value) clearUndo();
+      edits.record(beforeEdit, value);
       onSiteswapChange();
     }
 
@@ -133,31 +151,44 @@
       event.preventDefault();
       if (composing) return;
       inputNotice.textContent = '';
-      if (search()) {
-        clearUndo();
-        updateURL(searchedValue);
-      }
+      if (search()) updateURL(searchedValue);
     });
-    function clearUndo() {
-      previousInput = null;
-      undo.hidden = true;
+
+    function updateHistoryButtons() {
+      undo.disabled = !edits.canUndo;
+      redo.disabled = !edits.canRedo;
     }
+
     function replaceInput(text) {
-      if (input.value !== text) {
-        previousInput = input.value;
-        undo.hidden = false;
-        input.value = text;
-      }
+      if (composing) return;
+      edits.record(snapshot(), text);
+      input.value = text;
       onSiteswapChange();
       input.focus();
     }
-    undo.addEventListener('click', () => {
-      if (previousInput === null) return;
-      input.value = previousInput;
-      clearUndo();
+
+    function moveHistory(button) {
+      if (composing || button.disabled) return;
+      const state = button === undo ? edits.undo(snapshot()) : edits.redo(snapshot());
+      setInput(state);
       onSiteswapChange();
-      input.focus();
+    }
+
+    form.addEventListener('keydown', (event) => {
+      if (composing || event.isComposing || event.altKey || !(event.ctrlKey || event.metaKey)) return;
+      const key = event.key.toLowerCase();
+      if (key === 'z') {
+        event.preventDefault();
+        moveHistory(event.shiftKey ? redo : undo);
+      } else if (key === 'y' && event.ctrlKey && !event.metaKey && !event.shiftKey) {
+        event.preventDefault();
+        moveHistory(redo);
+      }
     });
+    for (const button of [undo, redo]) {
+      button.addEventListener('click', () => moveHistory(button));
+    }
+    updateHistoryButtons();
     document.getElementById('clear').addEventListener('click', () => replaceInput(''));
     for (const button of form.querySelectorAll('[data-example]')) {
       button.addEventListener('click', () => replaceInput(button.dataset.example));
@@ -182,7 +213,8 @@
     else if (input.value) finishInput();
 
     function onSiteswapChange() {
-      rememberInput();
+      beforeEdit = snapshot();
+      updateHistoryButtons();
       inputNotice.textContent = '';
       if (status.classList.contains('error')) resetResults();
       syncResults();
@@ -258,14 +290,15 @@
     }
 
     function readURL() {
-      clearUndo();
+      edits.clear();
+      updateHistoryButtons();
       inputNotice.textContent = '';
       const params = new URL(location.href).searchParams;
       const value = params.get('ss');
       input.value = '';
       if (value === null) resetResults();
       else search(value, 'URLで指定された文字列');
-      rememberInput();
+      beforeEdit = snapshot();
     }
 
     function search(raw = input.value, source = '入力した文字列') {

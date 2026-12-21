@@ -118,6 +118,27 @@
     printResult('listupDidYouMean', '入力を変更しない', pattern, [5, 5, 1]);
   }
 
+  function testInputHistory() {
+    const history = api.createInputHistory();
+    const a = { value: '51', start: 1, end: 2, direction: 'backward' };
+    const b = { value: '551', start: 3, end: 3 };
+    const c = { value: '', start: 0, end: 0 };
+    history.record(a, b.value);
+    history.record(b, c.value);
+    printResult('入力履歴', 'クリアを取り消す', history.undo(c), b);
+    printResult('入力履歴', 'さらに前の選択範囲を復元する', history.undo(b), a);
+    printResult('入力履歴', '先頭で止まる', history.canUndo, false);
+    history.record(a, a.value);
+    printResult('入力履歴', '入力が変わらなければやり直せる', history.redo(a), b);
+    printResult('入力履歴', 'クリアをやり直す', history.redo(b), c);
+    printResult('入力履歴', '末尾で止まる', history.canRedo, false);
+    history.undo(c);
+    history.record(b, '7351');
+    printResult('入力履歴', '新しい編集でやり直し履歴を消す', history.canRedo, false);
+    history.clear();
+    printResult('入力履歴', '履歴の初期化', [history.canUndo, history.canRedo], [false, false]);
+  }
+
   function testCandidates() {
     assertDidYouMean('2', [[TYPE.INSERT, [2, 2]]]);
     const entries = [
@@ -242,6 +263,7 @@
     testIsSiteswap();
     testDidYouMean();
     testInput();
+    testInputHistory();
     testCandidates();
     testSorting();
     const passed = results.filter((result) => result.passed);
