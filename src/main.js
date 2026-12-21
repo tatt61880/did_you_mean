@@ -34,7 +34,7 @@
       composing = false;
     });
     input.addEventListener('input', () => {
-      input.removeAttribute('aria-invalid');
+      if (status.classList.contains('error')) resetResults();
       clearUndo();
     });
     form.addEventListener('submit', (event) => {
