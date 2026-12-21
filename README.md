@@ -34,6 +34,10 @@
 - 通常の検索で候補が見つからなければ、同じ長さで成立する例を示します。8文字以下では元の高さを使った並べ替えも試します。球数を指定した場合や37文字以上の場合、変更する文字数が最小とは限りません。
 - 同時投げ・マルチプレックスには対応していません。
 
+## 作者欄のロゴ
+
+[X](https://about.x.com/ja/who-we-are/brand-toolkit)、[Bluesky](https://bsky.social/about/support/icons)、[GitHub](https://brand.github.com/foundations/logo) のロゴの権利は各社に帰属します。
+
 ## 開発と確認
 
 [index.html](index.html) をブラウザで開くと動作します。
