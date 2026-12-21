@@ -285,9 +285,10 @@
       candidates = window.groupCandidates(window.listupDidYouMean(pattern));
       if (candidates.length === 0) {
         candidates = window.nearbyExamples(pattern);
-        status.append('候補は通常の検索範囲にありません。同じ文字数で成立する例を表示します。');
+        status.append('通常の探索範囲では候補が見つかりませんでした。同じ文字数で成立する例を表示します。');
       } else {
         status.append(`候補が${candidates.length}件見つかりました。`);
+        status.append(document.createElement('br'), '探索範囲を限定しているため、すべての候補が見つかるとは限りません。');
       }
       groups = window.groupRotations(candidates);
       groupOption.hidden = groups.length === candidates.length;
