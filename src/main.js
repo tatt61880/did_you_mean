@@ -228,11 +228,12 @@
 
     function syncResults() {
       if (!searchedValue) return;
-      const stale = window.normalizeSiteswap(input.value) !== searchedValue;
+      const value = window.normalizeSiteswap(input.value);
+      const stale = value !== searchedValue;
+      staleStatus.hidden = !stale || value === '';
       if (stale !== status.hidden || stale !== copyURL.disabled) {
         clearCopyNotice();
         status.hidden = stale;
-        staleStatus.hidden = !stale;
         results.hidden = stale || !candidates.length;
         groupOption.hidden = stale || groups.length === candidates.length;
         setSharing(!stale);
