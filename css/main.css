@@ -108,6 +108,26 @@ header :focus-visible {
   border-radius: 50%;
 }
 
+.juggling b {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  font-family: ui-monospace, monospace;
+  line-height: 1;
+  color: #172849;
+  letter-spacing: 0.3em;
+}
+
+.juggling b::after {
+  position: absolute;
+  bottom: -0.13em;
+  left: calc(var(--beat) * (1ch + 0.3em));
+  width: 1ch;
+  height: 0.09em;
+  content: '';
+  background: #255fd5;
+}
+
 h1 small {
   font-size: 0.65em;
   font-weight: normal;
