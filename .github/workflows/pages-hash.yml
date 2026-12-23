@@ -31,6 +31,9 @@ jobs:
       - name: Run tests
         run: npm test
 
+      - name: Test deployment date
+        run: node --test tests/set-deploy-date.test.cjs
+
       # 配信用に dist を作る（ソースはそのまま）
       - name: Prepare dist
         run: |
@@ -46,6 +49,9 @@ jobs:
       - name: Hash filenames and rewrite HTML
         run: |
           node .github/scripts/hashfilenames.mjs dist
+
+      - name: Set deployment date (JST)
+        run: node .github/scripts/set-deploy-date.mjs
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5

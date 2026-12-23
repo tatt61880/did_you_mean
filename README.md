@@ -62,3 +62,5 @@ npm test
 
 `npm run lint` は静的検査に加えて自動修正と整形も行います。
 `npm test` で使う [テスト](src/test.js) は[ブラウザのテストページ](https://tatt61880.github.io/did_you_mean/test.html)でも実行できます。依存関係は [package.json](package.json) に記載しています。
+
+公開版のヘッダーには、配信用のHTMLを生成した日付を日本時間で表示します。ローカル版は `LOCAL` と表示します。
