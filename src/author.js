@@ -8,9 +8,11 @@
   stage.setAttribute('aria-hidden', 'true');
   const canvas = document.createElement('canvas');
   const scale = 3;
-  // 96pxの絵に投げ上げる空間と余白を確保する。
+  // 最後の高い軌道にも、ほかの球と同じ重力で描けるだけの余白を取る。
+  const headroom = 156;
+  const height = headroom + 96 + 8;
   canvas.width = 112 * scale;
-  canvas.height = 160 * scale;
+  canvas.height = height * scale;
   stage.append(canvas);
   let draw;
 
@@ -35,8 +37,8 @@
     const from = right ? [34, 20] : [64, 16];
     return { start: i, end: i + flight, from: i === 0 ? rest[0] : from, to: right ? [84, 16] : [14, 22] };
   });
-  // 最後は少し間を置き、青を低く投げて元の位置に戻す。
-  arcs.push({ start: 6.4, end: 8.12, from: [41, 19], to: rest[0] });
+  // 青だけを4拍かけて高く投げ、赤と緑が戻ってからもしばらく見上げて待つ。
+  arcs.push({ start: 6.4, end: 10.4, from: [45, 19], to: rest[0] });
   const lastCatch = arcs[arcs.length - 1].end;
 
   function ease(t) {
@@ -59,8 +61,8 @@
         return [x, y + drop];
       }
       if (t < end) {
-        const height = 55 * ((end - start) / flight) ** 2;
-        return point(from, to, (t - start) / (end - start), height);
+        const rise = 55 * ((end - start) / flight) ** 2;
+        return point(from, to, (t - start) / (end - start), rise);
       }
       last = end;
       held = to;
@@ -72,7 +74,7 @@
   function makePainter() {
     const ctx = canvas.getContext('2d');
     ctx.imageSmoothingEnabled = false;
-    ctx.setTransform(scale, 0, 0, scale, 8 * scale, 56 * scale);
+    ctx.setTransform(scale, 0, 0, scale, 8 * scale, headroom * scale);
     function surface(n) {
       const c = document.createElement('canvas');
       c.width = c.height = n;
@@ -104,14 +106,13 @@
       bg.fillRect(x, edge + 2, w, y + 12 - edge);
     }
     const body = bg.canvas;
-    return function draw(elapsed) {
-      const t = (elapsed - wait) / beat;
-      ctx.clearRect(-8, -56, 112, 160);
+    return function draw(t) {
+      ctx.clearRect(-8, -headroom, 112, height);
       let bob = 2 * ease((t + 0.53) / 0.26) * (1 - ease((t + 0.27) / 0.27));
       // 受けるときだけ頭を沈める。足元のボールはそのまま。
       for (const a of arcs) {
         const impact = t - a.end;
-        if (impact >= 0 && impact < 0.45) bob = 2 * Math.sin((Math.PI * impact) / 0.45);
+        if (impact >= 0 && impact < 0.45) bob = (a.end === lastCatch ? 4 : 2) * Math.sin((Math.PI * impact) / 0.45);
       }
       const drop = Math.round(bob * scale) / scale;
       ctx.drawImage(body, 0, 54, 96, 42, 0, 54, 96, 42);
@@ -147,8 +148,8 @@
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const rect = icon.getBoundingClientRect();
     const initial = rect.width / icon.naturalWidth;
-    const zoom = Math.min(scale, (window.innerWidth - 24) / 112, (window.innerHeight - 32) / 160);
-    if (zoom <= 0) return;
+    const maxZoom = Math.min(scale, (window.innerWidth - 24) / 112);
+    if (maxZoom <= 0 || window.innerHeight <= 32) return;
     if (!draw) draw = makePainter();
     const controller = new AbortController();
     const { signal } = controller;
@@ -177,12 +178,16 @@
         return;
       }
       const amount = reduced ? 1 : ease(Math.min(elapsed, duration - elapsed) / transition);
+      const t = reduced ? 8.4 : (elapsed - transition - wait) / beat;
+      // 大きな投げに合わせて画角を広げ、着地後に原画へ戻す。
+      const extra = 100 * (1 - ease((t - 4.8) / 3.4));
+      const zoom = Math.min(maxZoom, (window.innerHeight - 32) / (height - extra));
       const size = initial + (zoom - initial) * amount;
       const left = (rect.left - 8 * initial) * (1 - amount) + ((window.innerWidth - 112 * zoom) / 2) * amount;
-      const top = (rect.top - 56 * initial) * (1 - amount) + ((window.innerHeight - 160 * zoom) / 2) * amount;
+      const top = (rect.top - headroom * initial) * (1 - amount) + ((window.innerHeight - (height + extra) * zoom) / 2) * amount;
       stage.style.backgroundColor = `rgb(255 255 255 / ${amount})`;
       canvas.style.transform = `translate(${left}px, ${top}px) scale(${size / scale})`;
-      draw(reduced ? 1270 : elapsed - transition);
+      draw(t);
       if (reduced) frame = window.setTimeout(stop, duration);
       else frame = requestAnimationFrame(tick);
     }
