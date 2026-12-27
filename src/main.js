@@ -285,7 +285,7 @@
         share.removeAttribute('href');
         return;
       }
-      const shareURL = new URL('https://twitter.com/intent/tweet');
+      const shareURL = new URL('https://x.com/intent/tweet');
       shareURL.searchParams.set('text', 'もしかしてサイトスワップ: ' + searchedValue);
       shareURL.searchParams.set('url', searchURL(searchedValue, true).href);
       share.href = shareURL.href;
