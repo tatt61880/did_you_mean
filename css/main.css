@@ -41,6 +41,16 @@ header {
   touch-action: manipulation;
 }
 
+header:has(.page-title[href])::after {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  pointer-events: none;
+  content: '';
+  border-top: 1px solid white;
+}
+
 h1,
 h2,
 h3 {
