@@ -10,6 +10,10 @@ html {
   font-size: 16px;
 }
 
+html:has(.breadcrumbs :focus) {
+  scroll-padding-top: var(--header-height, 42px);
+}
+
 body {
   max-width: 1200px;
   margin: 0 auto;
