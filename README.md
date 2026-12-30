@@ -61,6 +61,7 @@ npm test
 ```
 
 `npm run lint` は静的検査に加えて自動修正と整形も行います。
+`npm run lint:check` はファイルを書き換えずに検査します。GitHub Pages には、整形チェックを含む検査に合格したコミットだけを公開します。
 `npm test` で使う [テスト](src/test.js) は[ブラウザのテストページ](https://tatt61880.github.io/did_you_mean/test.html)でも実行できます。依存関係は [package.json](package.json) に記載しています。
 
 公開版のヘッダーには、配信用のHTMLを生成した日付を日本時間で表示します。日付にマウスを合わせるかタップすると、時刻も確認できます。ローカル版は `LOCAL` と表示します。
