@@ -3,8 +3,6 @@
 
   const header = document.querySelector('header');
   const title = header.querySelector('.page-title');
-  const logo = document.getElementById('logo');
-  const icon = logo.querySelector('img');
 
   // 折り返しや文字の拡大時にも、フォーカス先がヘッダーに隠れないようにする。
   new ResizeObserver(() => {
@@ -23,6 +21,9 @@
     window.scrollTo({ top: 0 });
   });
 
+  const logo = header.querySelector('button#logo');
+  if (!logo) return;
+  const icon = logo.querySelector('img');
   function enableLogo() {
     logo.disabled = false;
   }
