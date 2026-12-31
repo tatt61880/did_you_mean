@@ -25,7 +25,12 @@ export function setDeployDate(html, now) {
   return html.replace(marker, marker.replace('LOCAL', label));
 }
 
+export const pages = ['index.html', 'test.html'];
+
 if (import.meta.main) {
-  const file = 'dist/index.html';
-  fs.writeFileSync(file, setDeployDate(fs.readFileSync(file, 'utf8'), new Date()));
+  const now = new Date();
+  for (const page of pages) {
+    const file = `dist/${page}`;
+    fs.writeFileSync(file, setDeployDate(fs.readFileSync(file, 'utf8'), now));
+  }
 }
