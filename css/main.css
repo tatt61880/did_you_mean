@@ -42,7 +42,12 @@ header {
   position: sticky;
   top: 0;
   z-index: 1;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 1px;
   touch-action: manipulation;
+  background-color: #c0cbff;
 }
 
 header:has(.page-title[href])::after {
@@ -64,14 +69,9 @@ h3 {
 }
 
 h1 {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  padding: 1px;
-  font-size: clamp(0.9375rem, calc((100vw - 140px) / 12), 1.4rem);
+  font-size: clamp(0.9375rem, calc((100vw - 146px) / 12), 1.4rem);
   font-weight: bold;
   line-height: 1.3;
-  background-color: #c0cbff;
 }
 
 #logo,
@@ -91,9 +91,9 @@ h1 {
 }
 
 .page-title {
-  display: flex;
-  align-items: center;
-  align-self: stretch;
+  display: block;
+  align-content: center;
+  min-height: 40px;
   color: inherit;
   text-decoration: none;
 }
@@ -141,14 +141,11 @@ header :focus-visible {
   background: #255fd5;
 }
 
-h1 small {
-  font-size: 0.65em;
-  font-weight: normal;
-  white-space: nowrap;
-}
-
 #version-info {
   font-size: 0.9rem;
+  line-height: 1.3;
+  color: #000055;
+  white-space: nowrap;
 }
 
 .version-info {
