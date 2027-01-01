@@ -58,7 +58,6 @@ header:has(.page-title[href])::after {
 h1,
 h2,
 h3 {
-  padding: 10px 12px;
   margin: 0;
   color: #000055;
   overflow-wrap: anywhere;
@@ -191,11 +190,17 @@ h1 small {
 }
 
 h2 {
-  font-size: 1.2rem;
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 10px;
+  font-size: 1.125rem;
+  line-height: 1.5;
   background-color: #e8edff;
 }
 
 h3 {
+  padding: 10px 12px;
   font-size: 1.1rem;
   font-weight: normal;
   background-color: #f0f3ff;
@@ -556,15 +561,6 @@ summary {
 
 [hidden] {
   display: none !important;
-}
-
-#author-heading {
-  display: flex;
-  align-items: center;
-  min-height: 40px;
-  padding: 0 10px;
-  font-size: 1.125rem;
-  line-height: 1.5;
 }
 
 .profile {
